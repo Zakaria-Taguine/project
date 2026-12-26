@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Apology
+  {% endblock %}
+
+{% block main %}
+    <div class="glass-form-container text-center" style="max-width: 500px; margin: 40px auto;">
+        <div class="mb-4">
+            <!-- Anime-themed error reaction GIF -->
+            <img alt="Anime triste" class="rounded mb-3" src="https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExMml3cW1tMXAwbTBxMjRoNWY1ZmlwOW5rNnV1dmYyMHl3d2d0c2ZobyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/L95W4wv8nnb9K/giphy.gif" style="width: 100%; max-height: 220px; object-fit: cover; border: 1px solid var(--border); border-radius: 16px;">
+        </div>
+
+        <h1 class="text-white mb-2" style="font-size: 3rem; color: var(--link-hover) !important; font-weight: 800;">{{ top }}</h1>
+        <p class="lead mb-4" style="color: var(--link) !important; font-size: 1.1rem;">{{ bottom }}</p>
+
+        <a href="/" class="glass-btn primary d-inline-block text-decoration-none py-2 px-4">Retour à l’accueil</a>
+    </div>
+{% endblock %}

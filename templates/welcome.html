@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ 'Welcome' if current_language == 'en' else 'Bienvenue' }}{% endblock %}
+
+{% block main %}
+    <main class="welcome-shell">
+        <header class="welcome-header">
+            <span class="welcome-kicker">Anime Hub</span>
+            <h1>{{ 'Welcome to your anime community' if current_language == 'en' else 'Bienvenue sur votre communauté anime' }}</h1>
+            <p class="tagline">{{ 'Your gateway to the world of anime' if current_language == 'en' else 'Votre passerelle vers l’univers des anime' }}</p>
+        </header>
+
+        <section class="fundamentals-grid">
+            <div class="glass-card">
+                <h3>{{ 'Large catalog' if current_language == 'en' else 'Grand catalogue' }}</h3>
+                <p>{{ 'Explore a rich selection with detailed synopses and all the information you need.' if current_language == 'en' else 'Découvrez une sélection riche, des synopsis détaillés et toutes les informations utiles.' }}</p>
+            </div>
+            <div class="glass-card">
+                <h3>{{ 'Alternative links' if current_language == 'en' else 'Liens alternatifs' }}</h3>
+                <p>{{ 'Find multiple viewing sources and anime available in English or with subtitles.' if current_language == 'en' else 'Retrouvez plusieurs sources de visionnage et des anime disponibles en VF ou VOSTFR.' }}</p>
+            </div>
+            <div class="glass-card">
+                <h3>{{ 'Personal lists' if current_language == 'en' else 'Listes personnelles' }}</h3>
+                <p>{{ 'Track your favorite anime, watched titles, and personalized recommendations.' if current_language == 'en' else 'Suivez vos anime favoris, ceux déjà vus et vos recommandations personnalisées.' }}</p>
+            </div>
+        </section>
+
+        <div class="welcome-actions">
+            <a href="/login" class="glass-btn primary">{{ 'Sign in' if current_language == 'en' else 'Connexion' }}</a>
+            <a href="/register" class="glass-btn secondary">{{ 'Sign up' if current_language == 'en' else 'Inscription' }}</a>
+        </div>
+    </main>
+{% endblock %}

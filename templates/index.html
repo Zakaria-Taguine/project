@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    Dashboard
+{% endblock %}
+
+{% block main %}
+    <div class="container my-4">
+        <div class="glass-form-container text-center mb-5" style="max-width: 800px; margin: 0 auto 40px auto;">
+            <h1 class="text-white mb-2" style="color: var(--link-hover); font-weight: 700;">{{ 'Welcome, anime fan!' if current_language == 'en' else 'Bienvenue, fan d’anime !' }}</h1>
+            <p class="lead mb-4" style="color: var(--link);">{{ 'Explore trending masterpieces or jump straight into your personalized catalog.' if current_language == 'en' else 'Découvrez les séries tendances ou accédez directement à votre catalogue personnalisé.' }}</p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="/catalog" class="glass-btn primary text-decoration-none">{{ 'Explore the full catalog' if current_language == 'en' else 'Explorer tout le catalogue' }}</a>
+                <a href="/recom" class="glass-btn secondary text-decoration-none">{{ 'Get recommendations' if current_language == 'en' else 'Obtenir des recommandations' }}</a>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h3 class="text-white m-0" style="border-left: 4px solid var(--accent); padding-left: 12px; color: var(--link-hover);">{{ 'Featured' if current_language == 'en' else 'À la une' }}</h3>
+            <a href="/catalog" class="glass-link" style="font-size: 0.9rem;">{{ 'View all' if current_language == 'en' else 'Tout afficher' }} &rarr;</a>
+        </div>
+
+        <div class="row g-4">
+            {% for anime in featured %}
+                {% set aid = anime.id if anime.id is defined and anime.id is not none else anime.anime_id %}
+                <div class="col-md-4">
+                    <div class="glass-card anime-clickable-card text-start h-100 d-flex flex-column justify-content-between" data-anime-url="/anime/{{ aid }}" style="border-top: 3px solid var(--border-strong); cursor: pointer;">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h5 class="text-white fw-bold m-0" style="font-size: 1.1rem;">
+                                    <a href="/anime/{{ aid }}" class="glass-link text-decoration-none">{{ anime.display_title }}</a>
+                                </h5>
+                                <span class="badge text-white px-2 py-1" style="background: var(--accent);">⭐ {% if anime.rating and anime.rating > 0 %}{{ anime.rating }}{% else %}{{ 'Not rated' if current_language == 'en' else 'Non noté' }}{% endif %}</span>
+                            </div>
+
+                            <div class="mb-3">
+                                <span class="badge" style="background: rgba(255, 255, 255, 0.08); color: var(--link); font-size: 0.75rem;">{{ anime.display_genre }}</span>
+                            </div>
+
+                            <p class="text-muted mb-3" style="font-size: 0.82rem; color: #9ca3af !important;">
+                                📺 Ep: {{ anime.episodes }} &bull; 📅 {{ anime.release_year }}
+                            </p>
+                        </div>
+
+                        <div>
+                            <form action="/toggle_watchlist/{{ aid }}" method="post" class="mb-2">
+                                <button type="submit" class="glass-btn secondary w-100 py-1" style="font-size: 0.8rem;">
+                                    {{ '📌 Add to my list' if current_language == 'en' else '📌 Ajouter à ma liste' }}
+                                </button>
+                            </form>
+
+                            <form action="/toggle_watched/{{ aid }}" method="post" class="mb-3">
+                                <button type="submit" class="glass-btn secondary w-100 py-1" style="font-size: 0.8rem;">
+                                    {{ '👁️ Mark as watched' if current_language == 'en' else '👁️ Marquer comme vu' }}
+                                </button>
+                            </form>
+
+                            <div style="font-size: 0.75rem; color: var(--link); font-weight: 600; margin-bottom: 4px; text-transform: uppercase;">{{ 'Streaming servers:' if current_language == 'en' else 'Serveurs de streaming :' }}</div>
+                            <div class="d-flex gap-1">
+                                <a href="{{ anime.website_1 }}" target="_blank" class="btn btn-sm btn-outline-light flex-grow-1" style="font-size: 0.7rem;">Anime-Sama</a>
+                                <a href="{{ anime.website_2 }}" target="_blank" class="btn btn-sm btn-outline-light flex-grow-1" style="font-size: 0.7rem;">Franime</a>
+                                <a href="{{ anime.website_3 }}" target="_blank" class="btn btn-sm btn-outline-light flex-grow-1" style="font-size: 0.7rem;">Aniverse</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

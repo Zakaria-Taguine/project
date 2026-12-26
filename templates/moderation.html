@@ -1,0 +1,140 @@
+{% extends "layout.html" %}
+
+{% block title %}Modération{% endblock %}
+
+{% block main %}
+<div class="container my-4">
+    <div class="moderation-hero mb-4">
+        <span class="moderation-eyebrow">Administration</span>
+        <h1>Modération des utilisateurs</h1>
+        <p>Gérez les rôles et l’accès des membres depuis un espace centralisé.</p>
+        <div class="moderation-stat"><strong>{{ users|length }}</strong><span>utilisateur{{ 's' if users|length != 1 }}</span></div>
+    </div>
+
+    <div class="moderation-panel">
+        {% if user_reports %}
+        <section class="moderation-panel mb-4">
+            <h2>Utilisateurs signalés</h2>
+            {% for report in user_reports %}
+            <article class="d-flex align-items-center justify-content-between gap-3 border-bottom py-3">
+                <div>
+                    <strong>{{ report.reported_username }}</strong>
+                    <small class="d-block text-muted">Signalé par {{ report.reporter_name }}</small>
+                    {% if report.reason %}<p class="mb-0 mt-1">{{ report.reason }}</p>{% endif %}
+                </div>
+                <div class="d-flex gap-2">
+                    <a class="glass-btn secondary" href="/profile/{{ report.reported_user_id }}">Voir le profil</a>
+                    <form action="/moderation/user-report/{{ report.id }}/resolve" method="post">
+                        <button type="submit" class="glass-btn secondary">Supprimer le signalement</button>
+                    </form>
+                </div>
+            </article>
+            {% endfor %}
+        </section>
+        {% endif %}
+        {% if debate_reports %}
+        <section class="moderation-panel mb-4">
+            <h2>Discussions signalées</h2>
+            {% for report in debate_reports %}
+            <article class="d-flex align-items-center justify-content-between gap-3 border-bottom py-3">
+                <div>
+                    <strong>{{ report.debate_title }}</strong>
+                    <small class="d-block text-muted">Signalée par {{ report.reporter_name }}</small>
+                    {% if report.reason %}<p class="mb-0 mt-1">{{ report.reason }}</p>{% endif %}
+                </div>
+                <div class="d-flex gap-2">
+                    <a class="glass-btn secondary" href="/debates">Voir</a>
+                    <form action="/moderation/debate-report/{{ report.id }}/resolve" method="post">
+                        <button type="submit" class="glass-btn secondary">Supprimer le signalement</button>
+                    </form>
+                </div>
+            </article>
+            {% endfor %}
+        </section>
+        {% endif %}
+        {% if users %}
+        <div class="moderation-toolbar">
+            <input id="moderation-search" class="form-control glass-input" type="search" placeholder="Rechercher un utilisateur...">
+        </div>
+        <div class="moderation-user-grid">
+                    {% for managed_user in users %}
+                    <article class="moderation-user-card {{ 'is-banned' if managed_user.banned else '' }}" data-username="{{ managed_user.username|lower }}">
+                        <div class="moderation-user-heading">
+                            <div class="moderation-avatar">{{ managed_user.username[0]|upper }}</div>
+                            <div>
+                                <strong>{{ managed_user.username }}</strong>
+                                <span class="moderation-status {{ 'banned' if managed_user.banned else 'active' }}">{{ "Banni" if managed_user.banned else "Actif" }}</span>
+                            </div>
+                        </div>
+                        <div class="moderation-actions">
+                            <span class="moderation-age">
+                                {% if managed_user.age is not none and managed_user.age >= 0 %}
+                                    {{ managed_user.age }} ans
+                                {% else %}
+                                    Âge inconnu
+                                {% endif %}
+                            </span>
+                            <span class="moderation-role-label">Rôle actuel : {{ managed_user.role or "Kohai" }}</span>
+                            <div class="d-flex gap-2 flex-wrap">
+                                <form action="/moderation/user/{{ managed_user.id }}/role" method="post" class="moderation-role-form">
+                                    <select name="role" class="form-select glass-input" aria-label="Nouveau rôle">
+                                        {% for role in ["Kohai", "Senpai", "Senpai Modo"] %}
+                                        <option value="{{ role }}" {% if managed_user.role == role %}selected{% endif %}>{{ role }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="glass-btn primary">Rôle</button>
+                                </form>
+                            </div>
+                            <section class="moderation-user-info">
+                                <h3>Informations du compte</h3>
+                                <dl>
+                                    <div>
+                                        <dt>Date de naissance</dt>
+                                        <dd>{{ managed_user.birthdate or "Non renseignée" }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Âge</dt>
+                                        <dd>{{ managed_user.age if managed_user.age is not none else "Inconnu" }}{% if managed_user.age is not none %} ans{% endif %}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Compte créé le</dt>
+                                        <dd>{{ managed_user.created_at or "Inconnue" }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>État</dt>
+                                        <dd>{{ "Banni" if managed_user.banned else "Actif" }}</dd>
+                                    </div>
+                                </dl>
+                            </section>
+                            <form action="/moderation/user/{{ managed_user.id }}/ban" method="post" class="moderation-ban-form">
+                                {% if managed_user.banned %}
+                                <div class="moderation-ban-details">
+                                    <span>Motif du bannissement</span>
+                                    <strong>{{ managed_user.ban_reason or "Aucun motif renseigné" }}</strong>
+                                </div>
+                                {% else %}
+                                <input name="ban_reason" class="form-control glass-input mb-2" maxlength="500" placeholder="Raison du bannissement">
+                                {% endif %}
+                                <button type="submit" class="glass-btn moderation-ban-button {{ 'secondary' if managed_user.banned else 'danger' }}">
+                                    {{ "Débannir" if managed_user.banned else "Bannir" }}
+                                </button>
+                            </form>
+                        </div>
+                    </article>
+                    {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted text-center mb-0">Aucun autre utilisateur.</p>
+        {% endif %}
+    </div>
+</div>
+<script>
+document.getElementById("moderation-search").addEventListener("input", function () {
+    const query = this.value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    document.querySelectorAll(".moderation-user-card").forEach(function (card) {
+        const name = card.dataset.username.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        card.hidden = query.length > 0 && !name.includes(query);
+    });
+});
+</script>
+{% endblock %}

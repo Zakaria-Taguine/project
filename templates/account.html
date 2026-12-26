@@ -1,0 +1,222 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    {{ 'Account settings' if current_language == 'en' else 'Paramètres du compte' }}
+{% endblock %}
+
+{% block main %}
+    <div class="container my-4" style="max-width: 900px;">
+        <!-- User Profile Header -->
+        <div class="glass-form-container text-center mb-4" style="max-width: 100%;">
+            {% if user.avatar %}
+                <img src="/avatar/{{ user.avatar }}" alt="{{ 'Profile picture of' if current_language == 'en' else 'Photo de profil de' }} {{ user.username }}" class="profile-avatar">
+            {% else %}
+                <div class="profile-avatar profile-avatar-placeholder">{{ user.username[0]|upper }}</div>
+            {% endif %}
+            <h2 class="text-white mb-1" style="color: var(--link-hover);">{{ 'Dashboard of' if current_language == 'en' else 'Tableau de bord de' }} {{ user.username }}</h2>
+            <div class="user-role-badge role-{{ user.role|replace(' ', '-')|lower }} mt-2">{{ user.role or 'Kohai' }}</div>
+            <p class="subtitle mb-3">{{ 'Account age:' if current_language == 'en' else 'Âge du compte :' }} {{ user.age }} {{ 'years' if current_language == 'en' else 'ans' }}</p>
+        </div>
+
+        <div class="glass-form-container mb-4" style="max-width: 100%;">
+            <h4 class="text-white mb-2" style="color: var(--link-hover);">📥 {{ 'Import Anime-Sama list' if current_language == 'en' else 'Importer une liste Anime-Sama' }}</h4>
+            <p class="text-muted mb-3" style="color: #d1d5db !important; font-size: 0.88rem;">
+                {{ 'Choose the JSON library export from your Anime-Sama profile. Watchlist, favorites and history go to “To watch”; titles marked as watched go to “Watched”. Existing entries are kept.' if current_language == 'en' else 'Choisissez le fichier JSON exporté depuis votre profil Anime-Sama. La watchlist, les favoris et l’historique seront ajoutés à « À voir » ; les titres marqués comme vus iront dans « Déjà vus ». Vos listes actuelles seront conservées.' }}
+            </p>
+            <form action="/account/import_animesama" method="post" enctype="multipart/form-data" autocomplete="off" class="d-flex gap-2 align-items-center flex-wrap">
+                <input type="file" name="animesama_export" class="form-control glass-input" style="max-width: 360px;" accept=".json,application/json" required>
+                <button type="submit" class="glass-btn primary px-4 py-2">{{ 'Import list' if current_language == 'en' else 'Importer la liste' }}</button>
+                <a href="https://anime-sama.tv/profil/#exporter" target="_blank" rel="noopener noreferrer" class="glass-link">{{ 'Export from Anime-Sama' if current_language == 'en' else 'Exporter depuis Anime-Sama' }} ↗</a>
+            </form>
+        </div>
+
+        <!-- Theme Customizer -->
+        <div class="glass-form-container mb-4" style="max-width: 100%;">
+            <h4 class="text-white mb-3" style="color: var(--link-hover);">🎨 {{ 'Wallpaper theme' if current_language == 'en' else 'Thème du fond d’écran' }}</h4>
+            <form action="/change_theme" method="post" autocomplete="off" class="d-flex gap-3 align-items-center flex-wrap">
+                <select name="theme" class="form-select glass-input flex-grow-1" required>
+                    <option value="luffy" {% if session.get('theme') == 'luffy' %}selected{% endif %}>🏴‍☠️ Luffy (One Piece)</option>
+                    <option value="zoro" {% if session.get('theme') == 'zoro' %}selected{% endif %}>⚔️ Roronoa Zoro (One Piece)</option>
+                    <option value="naruto" {% if session.get('theme') == 'naruto' %}selected{% endif %}>🍥 Naruto Barion Mode (Naruto)</option>
+                    <option value="goku" {% if session.get('theme') == 'goku' %}selected{% endif %}>⚡ Goku Ultra Instinct (Dragon Ball)</option>
+                    <option value="cyber" {% if session.get('theme') == 'cyber' %}selected{% endif %}>🌆 Cyberpunk Anime City</option>
+                    <option value="nte" {% if session.get('theme') == 'nte' %}selected{% endif %}>🌊 NTE — Netherness to Everness</option>
+                    {% if user.age >= 18 and (session.get('mature_themes_enabled') or session.get('theme') in ['ecchi', 'ecchi-rose', 'ecchi-neon', 'ecchi-midnight']) %}
+                    <optgroup label="{{ 'Ecchi live wallpapers' if current_language == 'en' else 'Fonds animés Ecchi' }}">
+                        <option value="ecchi" {% if session.get('theme') == 'ecchi' %}selected{% endif %}>🌙 Ecchi Original</option>
+                        <option value="ecchi-rose" {% if session.get('theme') == 'ecchi-rose' %}selected{% endif %}>💗 {{ 'Ecchi Intense Rose' if current_language == 'en' else 'Ecchi Rosé intense' }}</option>
+                        <option value="ecchi-neon" {% if session.get('theme') == 'ecchi-neon' %}selected{% endif %}>💜 {{ 'Ecchi Intense Neon' if current_language == 'en' else 'Ecchi Néon intense' }}</option>
+                        <option value="ecchi-midnight" {% if session.get('theme') == 'ecchi-midnight' %}selected{% endif %}>🔥 {{ 'Ecchi Intense Midnight' if current_language == 'en' else 'Ecchi Minuit intense' }}</option>
+                    </optgroup>
+                    {% endif %}
+                </select>
+                <button type="submit" class="glass-btn primary px-4 py-2">{{ 'Apply theme' if current_language == 'en' else 'Appliquer le thème' }}</button>
+            </form>
+
+            <!-- Custom Wallpaper -->
+            <div class="glass-form-container mb-4" style="max-width: 100%;">
+                <h4 class="text-white mb-3" style="color: var(--link-hover);">🖼️ {{ 'Custom wallpaper' if current_language == 'en' else 'Fond d’écran personnalisé' }}</h4>
+                {% if session.get('wallpaper') %}
+                    <div class="wallpaper-preview" style="border-radius: 12px; overflow: hidden; border: 1px solid var(--border);">
+                    {% if session.get('wallpaper', '').rsplit('.', 1)[-1]|lower in ['mp4', 'webm'] %}
+                        <video src="/uploads" muted loop autoplay playsinline style="width:100%;max-height:260px;object-fit:cover;display:block"></video>
+                    {% else %}
+                        <img src="/uploads" alt="{{ 'Your custom wallpaper' if current_language == 'en' else 'Votre fond d’écran personnalisé' }}" style="width: 100%; height: auto; display: block; background: var(--input-bg);">
+                    {% endif %}
+                    </div>
+                    <p class="text-muted m-0" style="font-size: 0.82rem; color: #9ca3af !important;">
+                        {% if current_language == 'en' %}Active: {{ session['wallpaper'][:20] }}... — click <strong>Change</strong> to upload another.{% else %}Actif : {{ session['wallpaper'][:20] }}... — cliquez sur <strong>Modifier</strong> pour en importer un autre.{% endif %}
+                    </p>
+                {% else %}
+                    <p class="text-muted m-0" style="font-size: 0.82rem; color: #9ca3af !important;">{{ 'Upload an image (JPG/PNG) or video (MP4) to use as your custom wallpaper. It will be applied automatically.' if current_language == 'en' else 'Importez une image (JPG/PNG) ou une vidéo (MP4) pour l’utiliser comme fond d’écran personnalisé. Elle sera appliquée automatiquement.' }}</p>
+                {% endif %}
+                <form action="/set_wallpaper" method="post" enctype="multipart/form-data" autocomplete="off" class="d-flex gap-2 align-items-center flex-wrap">
+                    <input type="file" name="wallpaper" class="form-control glass-input" style="max-width: 260px;" accept="image/png, image/jpeg, image/gif, image/webp, video/mp4" required>
+                    <button type="submit" class="glass-btn primary px-4 py-2">📥 {{ 'Change' if current_language == 'en' else 'Modifier' }}</button>
+                    <small class="text-muted" style="font-size: 0.75rem;">{{ 'Max 16 MB' if current_language == 'en' else '16 Mo maximum' }}</small>
+                </form>
+                <h5 class="text-white mt-4 mb-3">{{ 'Community wallpapers' if current_language == 'en' else 'Fonds d’écran de la communauté' }}</h5>
+                {% if shared_wallpapers %}
+                    <div class="row g-3">
+                        {% for wallpaper in shared_wallpapers %}
+                            <div class="col-6 col-md-4 col-xl-3">
+                                <div class="glass-card p-2 h-100">
+                                    {% if wallpaper.filename.rsplit('.', 1)[-1]|lower in ['mp4', 'webm'] %}
+                                        <video src="/shared_wallpaper/{{ wallpaper.id }}" muted loop autoplay playsinline style="width:100%;height:110px;object-fit:cover;border-radius:8px"></video>
+                                    {% else %}
+                                        <img src="/shared_wallpaper/{{ wallpaper.id }}" alt="{{ wallpaper.title }}" loading="lazy" style="width:100%;height:110px;object-fit:cover;border-radius:8px">
+                                    {% endif %}
+                                    <div class="text-white text-truncate mt-2" title="{{ wallpaper.title }}">{{ wallpaper.title }}</div>
+                                    {% if wallpaper.uploader_name %}<small class="text-white-50">{{ 'by' if current_language == 'en' else 'par' }} {{ wallpaper.uploader_name }}</small>{% endif %}
+                                    <form action="/select_wallpaper/{{ wallpaper.id }}" method="post" class="mt-2">
+                                        <button type="submit" class="glass-btn secondary w-100 py-1">{{ 'Use wallpaper' if current_language == 'en' else 'Utiliser ce fond' }}</button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-white-50 mb-0">{{ 'No community wallpapers yet.' if current_language == 'en' else 'Aucun fond partagé pour le moment.' }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Section À voir -->
+        <div class="glass-form-container mb-4" style="max-width: 100%;">
+            <h4 class="text-white mb-3" style="color: var(--link-hover);">📌 {{ 'To watch' if current_language == 'en' else 'À voir' }}</h4>
+            {% if animes %}
+                <div class="row g-3">
+                    {% for anime in animes %}
+                        {% set aid = anime.id if anime.id is defined and anime.id is not none else anime.anime_id %}
+                        <div class="col-md-6">
+                            <div class="glass-card anime-clickable-card text-start p-3 d-flex justify-content-between align-items-center" data-anime-url="/anime/{{ aid }}" style="cursor: pointer;">
+                                <div>
+                                    <h6 class="text-white fw-bold m-0">
+                                        <a href="/anime/{{ aid }}" class="glass-link text-decoration-none">{{ anime.display_title }}</a>
+                                    </h6>
+                                    <small style="color: var(--link);">⭐ {% if anime.rating and anime.rating > 0 %}{{ anime.rating }}{% else %}{{ 'Not rated' if current_language == 'en' else 'Non noté' }}{% endif %} &bull; {{ anime.display_genre }}</small>
+                                </div>
+                                <form action="/toggle_watchlist/{{ aid }}" method="post" class="m-0">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" style="font-size: 0.75rem;">{{ 'Remove' if current_language == 'en' else 'Retirer' }}</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted m-0" style="color: #d1d5db !important;">{{ 'Your watchlist is empty.' if current_language == 'en' else 'Votre liste de suivi est vide.' }}</p>
+            {% endif %}
+        </div>
+
+        <!-- Section Déjà vus -->
+        <div class="glass-form-container mb-4" style="max-width: 100%;">
+            <h4 class="text-white mb-3" style="color: var(--link-hover);">✔️ {{ 'Watched' if current_language == 'en' else 'Déjà vus' }}</h4>
+            {% if watched_animes %}
+                <div class="row g-3">
+                    {% for anime in watched_animes %}
+                        {% set aid = anime.id if anime.id is defined and anime.id is not none else anime.anime_id %}
+                        <div class="col-md-6">
+                            <div class="glass-card anime-clickable-card text-start p-3 d-flex justify-content-between align-items-center" data-anime-url="/anime/{{ aid }}" style="cursor: pointer;">
+                                <div>
+                                    <h6 class="text-white fw-bold m-0">
+                                        <a href="/anime/{{ aid }}" class="glass-link text-decoration-none">{{ anime.display_title }}</a>
+                                    </h6>
+                                    <small style="color: #86efac;">⭐ {% if anime.rating and anime.rating > 0 %}{{ anime.rating }}{% else %}{{ 'Not rated' if current_language == 'en' else 'Non noté' }}{% endif %} &bull; {{ anime.display_genre }}</small>
+                                </div>
+                                <form action="/toggle_watched/{{ aid }}" method="post" class="m-0">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" style="font-size: 0.75rem;">{{ 'Remove' if current_language == 'en' else 'Retirer' }}</button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-muted m-0" style="color: #d1d5db !important;">{{ 'You have not marked any anime as watched yet.' if current_language == 'en' else 'Vous n’avez pas encore marqué d’anime comme vu.' }}</p>
+            {% endif %}
+        </div>
+
+        <div class="glass-form-container mb-4" style="max-width: 100%;">
+            <h4 class="text-white mb-3" style="color: var(--link-hover);">🖼️ {{ 'Profile picture' if current_language == 'en' else 'Photo de profil' }}</h4>
+            <form action="/set_avatar" method="post" enctype="multipart/form-data" autocomplete="off" class="d-flex gap-2 align-items-center flex-wrap">
+                <input type="file" name="avatar" class="form-control glass-input" accept="image/png,image/jpeg,image/gif,image/webp" required>
+                <button type="submit" class="glass-btn primary px-4 py-2">{{ 'Change' if current_language == 'en' else 'Changer' }}</button>
+                <small class="text-muted">{{ 'PNG, JPG, GIF or WEBP' if current_language == 'en' else 'PNG, JPG, GIF ou WEBP' }}</small>
+            </form>
+        </div>
+
+        <div class="glass-form-container mb-4" style="max-width: 100%;">
+            <h4 class="text-white mb-3">{{ 'Change username' if current_language == 'en' else 'Modifier le nom d’utilisateur' }}</h4>
+            <form action="/change_username" method="post" autocomplete="off" class="d-flex gap-2 align-items-center flex-wrap">
+                <input name="username" autocomplete="off" class="form-control glass-input flex-grow-1" maxlength="30" minlength="3" value="{{ user.username }}" required>
+                <button type="submit" class="glass-btn primary px-4 py-2">{{ 'Save' if current_language == 'en' else 'Enregistrer' }}</button>
+            </form>
+        </div>
+
+        <!-- Security & Password -->
+        <div class="glass-form-container mb-4" style="max-width: 100%;">
+            <h4 class="text-white mb-3" style="color: var(--link-hover);">🔒 {{ 'Security and password' if current_language == 'en' else 'Sécurité et mot de passe' }}</h4>
+            <form action="/change_password" method="post" autocomplete="off">
+                <div class="mb-3">
+                    <input class="form-control glass-input" name="old_password" autocomplete="off" placeholder="{{ 'Current password' if current_language == 'en' else 'Mot de passe actuel' }}" type="password" required>
+                </div>
+                <div class="mb-3">
+                    <input class="form-control glass-input" name="new_password" autocomplete="off" placeholder="{{ 'New password' if current_language == 'en' else 'Nouveau mot de passe' }}" type="password" required>
+                </div>
+                <div class="mb-3">
+                    <input class="form-control glass-input" name="confirmation" autocomplete="off" placeholder="{{ 'Confirm new password' if current_language == 'en' else 'Confirmer le nouveau mot de passe' }}" type="password" required>
+                </div>
+                <button type="submit" class="glass-btn primary w-100">{{ 'Update password' if current_language == 'en' else 'Mettre le mot de passe à jour' }}</button>
+            </form>
+        </div>
+
+        <div class="glass-form-container mb-4 border border-danger" style="max-width: 100%;">
+            <h4 class="text-danger mb-3">{{ 'Delete my account' if current_language == 'en' else 'Supprimer mon compte' }}</h4>
+            <p class="text-white-50">{{ 'This action is permanent. All your personal data and contributions will be deleted.' if current_language == 'en' else 'Cette action est définitive. Toutes vos données personnelles et contributions seront supprimées.' }}</p>
+            <form action="/account/delete" method="post" autocomplete="off" class="d-flex gap-2 align-items-center flex-wrap" onsubmit="return confirm({{ ('Delete your account permanently? This action cannot be undone.' if current_language == 'en' else 'Supprimer définitivement votre compte ? Cette action est irréversible.') | tojson }});">
+                <input name="password" class="form-control glass-input flex-grow-1" type="password" autocomplete="off" placeholder="{{ 'Your password' if current_language == 'en' else 'Votre mot de passe' }}" required>
+                <button type="submit" class="btn btn-outline-danger px-4 py-2">{{ 'Delete permanently' if current_language == 'en' else 'Supprimer définitivement' }}</button>
+            </form>
+        </div>
+
+        {% if pending_claims %}
+        <div class="glass-form-container mb-4" style="max-width: 100%; text-align: left;">
+            <h4 class="text-white mb-3" style="color: var(--link-hover);">{{ 'Anime claims' if current_language == 'en' else 'Revendications d’anime' }}</h4>
+            {% for claim in pending_claims %}
+            <div class="d-flex align-items-center justify-content-between gap-3 border-bottom py-3">
+                <div>
+                    <strong>{{ claim.title }}</strong>
+                    {% if claim.username %}<small class="d-block text-muted">{{ 'Requested by' if current_language == 'en' else 'Demandée par' }} {{ claim.username }}</small>{% endif %}
+                    {% if claim.status %}<small class="d-block text-muted">{% if current_language == 'en' %}{{ {'pending': 'Pending', 'approved': 'Approved', 'rejected': 'Rejected'}.get(claim.status, claim.status) }}{% else %}{{ {'pending': 'En attente', 'approved': 'Validée', 'rejected': 'Refusée'}.get(claim.status, claim.status) }}{% endif %}</small>{% endif %}
+                </div>
+                {% if user.role in ['Senpai', 'Senpai Modo'] %}
+                <div class="d-flex gap-2">
+                    <form action="/anime/claims/{{ claim.id }}/approve" method="post"><button class="glass-btn primary">{{ 'Approve' if current_language == 'en' else 'Valider' }}</button></form>
+                    <form action="/anime/claims/{{ claim.id }}/reject" method="post"><button class="glass-btn secondary">{{ 'Reject' if current_language == 'en' else 'Refuser' }}</button></form>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+{% endblock %}

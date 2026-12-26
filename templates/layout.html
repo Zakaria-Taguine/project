@@ -1,0 +1,531 @@
+{% if request.endpoint in ['index', 'welcome'] and not session.get('user_id') %}
+    {% set current_theme = 'luffy' %}
+{% else %}
+    {% set current_theme = session.get('theme') or 'luffy' %}
+{% endif %}
+{% if current_theme not in ['luffy', 'zoro', 'naruto', 'goku', 'cyber', 'nte', 'ecchi', 'ecchi-rose', 'ecchi-neon', 'ecchi-midnight', 'custom'] %}
+    {% set current_theme = 'luffy' %}
+{% endif %}
+<!DOCTYPE html>
+<html lang="{{ 'fr' if request.endpoint == 'moderation' else current_language }}">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="initial-scale=1, width=device-width">
+
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+
+        <link href="/static/icon_{{ current_theme }}.svg" rel="icon">
+        <link href="/static/styles.css?v=20261207-social-search" rel="stylesheet">
+
+        <title>Anime Hub: {% block title %}{% endblock %}</title>
+    </head>
+
+    <body class="theme-{{ current_theme }}{% if request.endpoint in ['index', 'welcome'] and not session.get('user_id') %} welcome-page{% endif %}">
+
+        <nav class="bg-light border navbar navbar-expand-md navbar-light">
+            <div class="container-fluid">
+                <a class="navbar-brand py-0" href="/">
+                    <img src="/static/icon_{{ current_theme }}.svg" alt="Anime Hub Logo" height="38" style="object-fit: contain;" onerror="this.onerror=null; this.src='/static/icon_luffy.svg';">
+                </a>
+                <button aria-controls="navbar" aria-expanded="false" aria-label="{{ t('toggle_navigation') }}" class="navbar-toggler" data-bs-target="#navbar" data-bs-toggle="collapse" type="button">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="navbar">
+                    {% if session["user_id"] %}
+                        <ul class="navbar-nav me-auto mt-2">
+                            <li class="nav-item"><a class="nav-link" href="/catalog">{{ t('catalog') }}</a></li>
+                            <li class="nav-item"><a class="nav-link" href="/recom">{{ t('recommendations') }}</a></li>
+                            <li class="nav-item"><a class="nav-link" href="/fanarts">{{ t('fanarts') }}</a></li>
+                        </ul>
+                        <form class="navbar-search d-flex align-items-center mt-2" role="search" action="/catalog" method="get" autocomplete="off">
+                            <input id="global-anime-search" type="search" name="q" class="form-control glass-input" placeholder="{{ t('search_anime') }}" value="{{ request.args.get('q', '') }}" aria-label="{{ t('search_anime') }}">
+                            <div id="global-search-results" class="global-search-results" hidden></div>
+                        </form>
+                        <ul class="navbar-nav ms-auto mt-2 top-right-navigation">
+                            <li class="nav-item"><a class="nav-link" href="/debates">{{ t('debates') }}</a></li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/social">
+                                    {{ t('social') }}{% if friend_request_count %} <span class="notification-badge">{{ friend_request_count }}</span>{% endif %}
+                                </a>
+                            </li>
+                            <li class="nav-item dropdown notification-menu">
+                                <button class="nav-link notification-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    {{ t('notifications') }}{% if unread_notification_count %} <span class="notification-badge realtime-notification-count">{{ unread_notification_count }}</span>{% endif %}<span class="notification-badge realtime-notification-count" hidden></span>
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-end notification-dropdown">
+                                    <div class="notification-dropdown-header">
+                                        <strong>{{ t('notifications') }}</strong>
+                                        {% if unread_notification_count %}
+                                        <form action="/notifications/read-all" method="post">
+                                            <button type="submit" class="notification-read-all">{{ t('mark_read') }}</button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                    {% if latest_notifications %}
+                                        {% for notification in latest_notifications %}
+                                        <form action="/notifications/read/{{ notification.id }}" method="post">
+                                            <button type="submit" class="notification-dropdown-item {% if not notification.read_at %}unread{% endif %}">
+                                                <strong>{{ notification.actor_name }}</strong>
+                                                <span>{{ notification.display_message }}</span>
+                                            </button>
+                                        </form>
+                                        {% endfor %}
+                                    {% else %}
+                                        <p class="notification-empty">{{ t('no_notifications') }}</p>
+                                    {% endif %}
+                                </div>
+                            </li>
+                            {% if current_user_role == "Senpai Modo" %}
+                                <li class="nav-item"><a class="nav-link" href="/moderation">{% if request.endpoint == 'moderation' %}Modération{% else %}{{ t('moderation') }}{% endif %}</a></li>
+                            {% endif %}
+                            <li class="nav-item"><a class="nav-link" href="/account">{{ t('account') }}</a></li>
+                            <li class="nav-item"><a class="nav-link" href="/logout">{{ t('logout') }}</a></li>
+                        </ul>
+                    {% else %}
+                        <ul class="navbar-nav ms-auto mt-2">
+                            <li class="nav-item"><a class="nav-link" href="/register">{{ t('register') }}</a></li>
+                            <li class="nav-item"><a class="nav-link" href="/login">{{ t('login') }}</a></li>
+                        </ul>
+                    {% endif %}
+
+                    {% if session.get("user_id") %}
+                    <script>
+                    (() => {
+                        const input = document.getElementById("global-anime-search");
+                        const panel = document.getElementById("global-search-results");
+                        if (!input || !panel) return;
+                        let timeout;
+                        let selected = -1;
+                        let activeRequest;
+                        const searchCache = new Map();
+
+                        function closePanel() {
+                            panel.hidden = true;
+                            selected = -1;
+                        }
+
+                        function escapeHtml(value) {
+                            const element = document.createElement("span");
+                            element.textContent = value;
+                            return element.innerHTML;
+                        }
+
+                        input.addEventListener("input", () => {
+                            clearTimeout(timeout);
+                            const query = input.value.trim();
+                            selected = -1;
+                            if (query.length < 1) {
+                                closePanel();
+                                return;
+                            }
+                            timeout = setTimeout(async () => {
+                                const cacheKey = query.toLocaleLowerCase();
+                                if (searchCache.has(cacheKey)) {
+                                    renderSearchResults(searchCache.get(cacheKey));
+                                    return;
+                                }
+                                if (activeRequest) activeRequest.abort();
+                                activeRequest = new AbortController();
+                                try {
+                                    const response = await fetch("/search?q=" + encodeURIComponent(query), {signal: activeRequest.signal});
+                                    const results = await response.json();
+                                    if (searchCache.size >= 50) searchCache.delete(searchCache.keys().next().value);
+                                    searchCache.set(cacheKey, results);
+                                    renderSearchResults(results);
+                                } catch (error) {
+                                    if (error.name !== "AbortError") closePanel();
+                                }
+                            }, 40);
+
+                            function renderSearchResults(results) {
+                                panel.innerHTML = results.length ? results.map((anime, index) => `
+                                        <a class="global-search-result" href="/anime/${anime.id}" data-index="${index}">
+                                            ${anime.image_url ? `<img src="${anime.image_url}" alt="" referrerpolicy="no-referrer">` : '<span class="global-search-placeholder"></span>'}
+                                            <span>${escapeHtml(anime.title)}</span>
+                                        </a>`).join("") : '<p class="global-search-empty">Aucun anime trouvé</p>';
+                                panel.hidden = false;
+                            }
+                        });
+
+                        input.addEventListener("keydown", event => {
+                            const links = [...panel.querySelectorAll(".global-search-result")];
+                            if (event.key === "Escape") closePanel();
+                            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                                event.preventDefault();
+                                if (!links.length) return;
+                                selected = (selected + (event.key === "ArrowDown" ? 1 : -1) + links.length) % links.length;
+                                links.forEach((link, index) => link.classList.toggle("active", index === selected));
+                                links[selected].scrollIntoView({block: "nearest"});
+                            }
+                            if (event.key === "Enter" && selected >= 0) {
+                                event.preventDefault();
+                                links[selected].click();
+                            }
+                        });
+
+                        input.closest("form").addEventListener("submit", event => {
+                            const links = [...panel.querySelectorAll(".global-search-result")];
+                            if (links.length) {
+                                event.preventDefault();
+                                window.location.assign((selected >= 0 ? links[selected] : links[0]).href);
+                            }
+                        });
+
+                        panel.addEventListener("click", event => {
+                            const link = event.target.closest(".global-search-result");
+                            if (!link) return;
+                            event.preventDefault();
+                            window.location.assign(link.href);
+                        });
+
+                        document.addEventListener("click", event => {
+                            if (!event.target.closest(".navbar-search")) closePanel();
+                        });
+
+                        document.addEventListener("click", event => {
+                            if (event.target.closest("a, button, form, input, select, textarea, summary")) return;
+                            const card = event.target.closest(".anime-clickable-card");
+                            if (card && card.dataset.animeUrl) {
+                                window.location.assign(card.dataset.animeUrl);
+                            }
+                        });
+                    })();
+                    </script>
+                    {% endif %}
+                </div>
+            </div>
+        </nav>
+
+        {% if get_flashed_messages() %}
+            <header>
+                <div class="alert alert-primary mb-0 text-center" role="alert">
+                    {{ get_flashed_messages() | join(" ") }}
+                </div>
+            </header>
+        {% endif %}
+
+        <main class="container py-5 text-center">
+            {% block main %}{% endblock %}
+        </main>
+
+        <form action="/change_language" method="post" class="language-switch-widget" aria-label="{{ t('language') }}">
+            <span aria-hidden="true">🌐</span>
+            <select name="language" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="{{ t('language') }}">
+                <option value="fr" {% if current_language == 'fr' %}selected{% endif %}>FR</option>
+                <option value="en" {% if current_language == 'en' %}selected{% endif %}>EN</option>
+            </select>
+        </form>
+
+        {% if session.get("user_id") %}
+        <aside class="floating-social-widgets" aria-label="Réseaux sociaux">
+            <div class="floating-social-panels">
+                <section class="floating-social-panel" id="discord-social-panel" hidden>
+                    <h3>Discord</h3>
+                    {% if discord_server_id %}
+                        <iframe
+                            src="https://discord.com/widget?id={{ discord_server_id }}&theme=dark"
+                            title="Widget Discord"
+                            loading="lazy"
+                            width="350"
+                            height="500"
+                            allowtransparency="true"
+                            frameborder="0"
+                            sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts">
+                        </iframe>
+                    {% else %}
+                        <div class="social-widget-placeholder">
+                            <p>Le widget Discord est désactivé sur le serveur.</p>
+                            <span class="social-widget-status">Activez-le dans Paramètres du serveur → Widget.</span>
+                        </div>
+                    {% endif %}
+                    {% if discord_invite_url %}
+                        <a class="glass-btn primary" href="{{ discord_invite_url }}" target="_blank" rel="noopener noreferrer">Rejoindre le serveur</a>
+                    {% endif %}
+                </section>
+
+                <section class="floating-social-panel" id="youtube-social-panel" hidden>
+                    <h3>Nos Youtubeurs</h3>
+                    {% for youtubeur in youtube_widgets %}
+                        {% if youtubeur.channel_url %}
+                            <a class="youtube-floating-link" href="{{ youtubeur.channel_url }}" target="_blank" rel="noopener noreferrer">
+                                <span class="youtube-mini-icon" aria-hidden="true">▶</span>
+                                {{ youtubeur.name }}
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <span class="social-widget-status">Chaînes à configurer dans app.py</span>
+                    {% endfor %}
+                </section>
+
+                <section class="floating-social-panel" id="rap-manga-social-panel" hidden>
+                    <h3>Rap Manga</h3>
+                    {% for artiste in rap_manga_widgets %}
+                        {% if artiste.channel_url %}
+                            <a class="youtube-floating-link" href="{{ artiste.channel_url }}" target="_blank" rel="noopener noreferrer">
+                                <span class="youtube-mini-icon" aria-hidden="true">▶</span>
+                                {{ artiste.name }}
+                            </a>
+                        {% else %}
+                            <span class="youtube-floating-link rap-manga-name">
+                                <span class="youtube-mini-icon" aria-hidden="true">♫</span>
+                                {{ artiste.name }}
+                            </span>
+                        {% endif %}
+                    {% endfor %}
+                </section>
+            </div>
+
+            <div class="floating-social-buttons">
+                <button class="floating-social-button discord-button" type="button" data-social-panel="discord-social-panel" aria-label="Ouvrir Discord" title="Discord">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.5 5.34A16.8 16.8 0 0 0 15.37 4l-.5 1.02a15.6 15.6 0 0 0-5.74 0L8.63 4a16.8 16.8 0 0 0-4.14 1.34C1.8 9.03 1.05 12.61 1.38 16.13a16.9 16.9 0 0 0 5.1 2.58l1.24-1.7a10.9 10.9 0 0 1-1.95-.94l.48-.37c3.76 1.74 7.84 1.74 11.56 0l.48.37c-.62.37-1.28.68-1.96.94l1.24 1.7a16.9 16.9 0 0 0 5.1-2.58c.4-4.08-.68-7.64-3.17-10.79ZM8.68 14.1c-1.13 0-2.06-1.04-2.06-2.32s.91-2.32 2.06-2.32c1.16 0 2.08 1.04 2.06 2.32 0 1.28-.91 2.32-2.06 2.32Zm6.64 0c-1.13 0-2.06-1.04-2.06-2.32s.91-2.32 2.06-2.32c1.16 0 2.08 1.04 2.06 2.32 0 1.28-.9 2.32-2.06 2.32Z"/></svg>
+                </button>
+                <button class="floating-social-button youtube-button" type="button" data-social-panel="youtube-social-panel" aria-label="Ouvrir nos Youtubeurs" title="YouTube">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.5 6.19a3 3 0 0 0-2.11-2.12C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.39.47A3 3 0 0 0 .5 6.19 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.81 3 3 0 0 0 2.11 2.12c1.89.47 9.39.47 9.39.47s7.5 0 9.39-.47a3 3 0 0 0 2.11-2.12A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.81ZM9.55 15.57V8.43L15.82 12l-6.27 3.57Z"/></svg>
+                </button>
+                <button class="floating-social-button rap-manga-button" type="button" data-social-panel="rap-manga-social-panel" aria-label="Ouvrir Rap Manga" title="Rap Manga">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3a9 9 0 1 0 9 9h-2a7 7 0 1 1-2.05-4.95L14 9h7V2l-2.59 2.59A8.96 8.96 0 0 0 12 3Zm1 4v5.17A3 3 0 1 0 15 15V9h3V7h-5Z"/></svg>
+                </button>
+            </div>
+        </aside>
+        {% endif %}
+
+        <script>
+        document.querySelectorAll("[data-social-panel]").forEach(function (button) {
+            button.addEventListener("click", function () {
+                const panel = document.getElementById(button.dataset.socialPanel);
+                const opening = panel.hidden;
+                document.querySelectorAll(".floating-social-panel").forEach(function (other) {
+                    other.hidden = true;
+                });
+                document.querySelectorAll("[data-social-panel]").forEach(function (other) {
+                    other.classList.remove("active");
+                });
+                panel.hidden = !opening;
+                if (opening) button.classList.add("active");
+            });
+        });
+        document.addEventListener("click", function (event) {
+            if (!event.target.closest(".floating-social-widgets")) {
+                document.querySelectorAll(".floating-social-panel").forEach(function (panel) {
+                    panel.hidden = true;
+                });
+                document.querySelectorAll("[data-social-panel]").forEach(function (button) {
+                    button.classList.remove("active");
+                });
+            }
+        });
+        </script>
+
+        {% if current_language == 'en' and request.endpoint != 'moderation' %}
+        <script>
+        (() => {
+            const translations = {
+                "Bienvenue, fan d’anime !": "Welcome, anime fan!",
+                "Catalogue des anime": "Anime catalog",
+                "Parcourez les séries disponibles et gérez votre liste et vos anime vus.": "Browse the available series and manage your list and watched anime.",
+                "▶ + Ajouter un anime au catalogue": "▶ + Add an anime to the catalog",
+                "+ Ajouter un anime au catalogue": "+ Add an anime to the catalog",
+                "Ajouter un anime au catalogue": "Add an anime to the catalog",
+                "Rechercher un anime...": "Search for an anime...",
+                "Rechercher": "Search",
+                "🎞️ Filtrer par thème": "🎞️ Filter by theme",
+                "✕ Clear all": "✕ Clear all",
+                "✕ Tout effacer": "✕ Clear all",
+                "Obtenir des recommandations": "Get recommendations",
+                "Tout afficher": "View all",
+                "Marquer comme vu": "Mark as watched",
+                "Déjà vu": "Already watched",
+                "Ajouter à ma liste": "Add to my list",
+                "Dans ma liste (Retirer)": "In my list (Remove)",
+                "Serveurs de streaming :": "Streaming servers:",
+                "J’aime": "Like",
+                "Je n’aime pas": "Dislike",
+                "Vous aimez cet anime": "You like this anime",
+                "Vous n’aimez pas cet anime": "You dislike this anime",
+                "Appuyez sur 👍 ou 👎 pour réagir": "Tap 👍 or 👎 to react",
+                "Catalogue des anime": "Anime catalog",
+                "Recommandations personnalisées": "Personalized recommendations",
+                "Bonjour": "Welcome back",
+                "Bon retour": "Welcome back",
+                "Connectez-vous à votre compte Otakuverse": "Sign in to your Otakuverse account",
+                "Nom d’utilisateur": "Username",
+                "Mot de passe": "Password",
+                "Confirmer le mot de passe": "Confirm password",
+                "Date de naissance": "Birth date",
+                "Connexion": "Sign in",
+                "Pas encore de compte ?": "Don’t have an account yet?",
+                "Inscrivez-vous ici": "Sign up here",
+                "Bienvenue": "Welcome",
+                "Créez votre compte Otakuverse": "Create your Otakuverse account",
+                "S’inscrire": "Sign up",
+                "Déjà un compte ?": "Already have an account?",
+                "Connectez-vous ici": "Sign in here",
+                "Bienvenue sur votre communauté anime": "Welcome to your anime community",
+                "Grand catalogue": "Large catalog",
+                "Explorez une vaste sélection d’anime et de manhwas.": "Explore a wide selection of anime and manhwa.",
+                "Liens alternatifs": "Alternative links",
+                "Retrouvez plusieurs sources de visionnage et des anime disponibles en VF ou VOSTFR.": "Find multiple viewing sources and anime available in French dubbed or subtitled versions.",
+                "Suivi personnalisé": "Personal tracking",
+                "Suivez vos anime favoris, ceux déjà vus et vos recommandations personnalisées.": "Track your favorite anime, watched anime, and personalized recommendations.",
+                "Communauté": "Community",
+                "Partagez vos avis, vos créations et échangez avec d’autres fans.": "Share your opinions and creations, and interact with other fans.",
+                "Rejoindre la communauté": "Join the community",
+                "Votre compte a été banni": "Your account has been banned",
+                "Votre compte enfreint les règles de la communauté.": "Your account violates the community rules.",
+                "Quitter": "Leave",
+                "Retour à l’accueil": "Back to home",
+                "Tableau de bord": "Dashboard",
+                "🎨 Thème du fond d’écran": "🎨 Wallpaper theme",
+                "Appliquer le thème": "Apply theme",
+                "🖼️ Fond d’écran personnalisé": "🖼️ Custom wallpaper",
+                "📥 Modifier": "📥 Change",
+                "📌 À voir": "📌 To watch",
+                "✔️ Déjà vus": "✔️ Watched",
+                "🖼️ Photo de profil": "🖼️ Profile picture",
+                "Changer": "Change",
+                "Modifier le nom d’utilisateur": "Change username",
+                "Enregistrer": "Save",
+                "🔒 Sécurité et mot de passe": "🔒 Security and password",
+                "Mot de passe actuel": "Current password",
+                "Nouveau mot de passe": "New password",
+                "Confirmer le nouveau mot de passe": "Confirm new password",
+                "Mettre le mot de passe à jour": "Update password",
+                "Supprimer mon compte": "Delete my account",
+                "Supprimer définitivement": "Delete permanently",
+                "Retirer": "Remove",
+                "Votre liste de suivi est vide.": "Your watchlist is empty.",
+                "Vous n’avez pas encore marqué d’anime comme vu.": "You have not marked any anime as watched yet.",
+                "Partager votre création": "Share your creation",
+                "Donnez un titre à votre création": "Give your creation a title",
+                "Image": "Image",
+                "📤 Publier": "📤 Publish",
+                "par": "by",
+                "Aucun commentaire pour le moment.": "No comments yet.",
+                "🖼️ Aucune création pour le moment — soyez le premier à partager !": "🖼️ No creations yet — be the first to share!",
+                "Synopsis et présentation": "Synopsis and presentation",
+                "Commentaires": "Comments",
+                "Ajouter un commentaire": "Add a comment",
+                "Soyez le premier à commenter cet anime.": "Be the first to comment on this anime.",
+                "Répondre": "Reply",
+                "Aucune recommandation pour le moment — indiquez les anime que vous aimez ou n’aimez pas dans le catalogue pour obtenir des suggestions personnalisées !": "No recommendations yet — like or dislike anime in the catalog to get personalized suggestions!",
+                "Modération des utilisateurs": "User moderation",
+                "Gérez les rôles et l’accès des membres depuis un espace centralisé.": "Manage member roles and access from a central dashboard.",
+                "Rôle": "Role",
+                "Débannir": "Unban",
+                "Bannir": "Ban",
+                "Aucun autre utilisateur.": "No other users.",
+                "Débats": "Discussions",
+                "Nouveau débat": "New discussion",
+                "Partager": "Share",
+                "Rechercher des utilisateurs": "Search users",
+                "Demandes reçues": "Received requests",
+                "Demandes envoyées": "Sent requests",
+                "Écrire un message": "Write a message",
+                "Envoyer": "Send",
+                "Demande envoyée": "Request sent",
+                "Aucun ami": "No friends",
+                "Aucun utilisateur trouvé.": "No users found.",
+                "Aucune notification.": "No notifications.",
+                "Marquer comme lues": "Mark as read",
+                "Rap Manga": "Rap Manga",
+                "Nos Youtubeurs": "Our YouTubers",
+                "Langue": "Language",
+                "Votre fond d’écran personnalisé": "Your custom wallpaper",
+                "Annuler": "Cancel",
+                "Supprimer": "Delete"
+            };
+
+            const translateText = text => {
+                const clean = text.replace(/\s+/g, " ").trim();
+                return translations[clean] ?? text;
+            };
+
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            const nodes = [];
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+            nodes.forEach(node => {
+                if (!node.parentElement.closest("script, style")) {
+                    node.textContent = translateText(node.textContent);
+                }
+            });
+
+            document.querySelectorAll("[placeholder]").forEach(element => {
+                const translated = translations[element.placeholder.trim()];
+                if (translated) element.placeholder = translated;
+            });
+
+            document.querySelectorAll("[title]").forEach(element => {
+                const translated = translations[element.title.trim()];
+                if (translated) element.title = translated;
+            });
+
+            document.title = document.title.replace("Catalogue", "Catalog");
+            document.documentElement.lang = "en";
+        })();
+        </script>
+        {% endif %}
+
+        {% if session.get("user_id") %}
+        <script>
+        (() => {
+            const notificationCounts = document.querySelectorAll(".realtime-notification-count");
+            let lastDebateVersion = null;
+            let requestInProgress = false;
+
+            async function refreshRealtimeState() {
+                if (requestInProgress) return;
+                requestInProgress = true;
+                try {
+                    const response = await fetch("/api/realtime", { headers: { "Accept": "application/json" }, cache: "no-store" });
+                    if (!response.ok) return;
+                    const state = await response.json();
+
+                    notificationCounts.forEach(function (badge) {
+                        badge.textContent = state.notifications > 0 ? state.notifications : "";
+                        badge.hidden = state.notifications === 0;
+                    });
+
+                    if (lastDebateVersion !== null && lastDebateVersion !== state.debates &&
+                        window.location.pathname === "/debates") {
+                        window.location.reload();
+                        return;
+                    }
+                    lastDebateVersion = state.debates;
+                } catch (error) {
+                    console.warn("Realtime state unavailable", error);
+                } finally {
+                    requestInProgress = false;
+                }
+            }
+
+            refreshRealtimeState();
+            window.setInterval(refreshRealtimeState, 3000);
+        })();
+        </script>
+        {% endif %}
+
+        <!-- Footer -->
+        <footer class="text-center py-4 mt-auto" style="position: relative; z-index: 2;">
+        </footer>
+
+        <!-- Dynamic Video Wallpaper Backgrounds -->
+        {% if current_theme in ['luffy', 'zoro', 'naruto', 'goku', 'cyber', 'nte', 'ecchi', 'ecchi-rose', 'ecchi-neon', 'ecchi-midnight', 'custom'] %}
+        <div class="video-wallpaper-container wallpaper-{{ current_theme }}">
+            {% if current_theme == 'custom' %}
+                {% if session.get('wallpaper', '').rsplit('.', 1)[-1]|lower in ['mp4', 'webm'] %}
+                    <video autoplay muted loop playsinline style="width: 100vw; height: 100vh; object-fit: cover; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none;"><source src="/uploads" type="{{ 'video/webm' if session.get('wallpaper', '').endswith('.webm') else 'video/mp4' }}"></video>
+                {% else %}
+                    <img src="/uploads" alt="Your custom wallpaper" style="width: 100vw; height: 100vh; object-fit: cover; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); pointer-events: none;">
+                {% endif %}
+            {% else %}
+                <video autoplay muted loop playsinline>
+                    <source src="/static/{{ current_theme }}.mp4" type="video/mp4">
+                    Your browser does not support video wallpapers.
+                </video>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    </body>
+</html>

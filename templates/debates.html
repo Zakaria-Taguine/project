@@ -1,0 +1,119 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ 'Discussions' if current_language == 'en' else 'Débats' }}{% endblock %}
+
+{% block main %}
+<div class="container my-4">
+    <h1 class="text-center mb-4">{{ 'Discussions' if current_language == 'en' else 'Débats' }}</h1>
+    <p class="text-center text-muted small">{{ 'Posts are automatically translated into your selected language. Translations are provided by Google; the original text is available.' if current_language == 'en' else 'Les publications sont traduites automatiquement dans la langue choisie. La traduction est fournie par Google ; le texte original reste accessible.' }}</p>
+    <section class="glass-form-container mb-4">
+        <h3>{{ 'Start a discussion' if current_language == 'en' else 'Lancer un débat' }}</h3>
+        <form action="/debates" method="post">
+            <input name="title" class="form-control glass-input mb-2" maxlength="150" placeholder="{{ 'Discussion topic' if current_language == 'en' else 'Sujet du débat' }}" required>
+            <textarea name="description" class="form-control glass-input mb-2" maxlength="1000" rows="3" placeholder="{{ 'Present the topic...' if current_language == 'en' else 'Présentez le sujet...' }}"></textarea>
+            <button class="glass-btn primary">{{ 'Publish discussion' if current_language == 'en' else 'Publier le débat' }}</button>
+        </form>
+    </section>
+
+    {% for debate in debates %}
+    <article class="glass-form-container mb-4 debate-card">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            {% if debate.creator_avatar %}
+                <img class="social-avatar" src="/avatar/{{ debate.creator_avatar }}" alt="">
+            {% else %}
+                <span class="social-avatar social-avatar-placeholder">{{ debate.creator_name[0]|upper }}</span>
+            {% endif %}
+            <strong>{{ debate.creator_name }}</strong>
+        </div>
+        <span class="badge text-bg-secondary mb-2 align-self-start">{{ 'Posted in French' if debate.language == 'fr' and current_language == 'en' else ('Publié en anglais' if debate.language == 'en' and current_language == 'fr' else ('French' if debate.language == 'fr' else 'English')) }}</span>
+        <h3 data-debate-text data-translate-id="debate-title-{{ debate.id }}" data-source-language="{{ debate.language }}">{{ debate.title }}</h3>
+        {% if debate.description %}<p data-debate-text data-translate-id="debate-description-{{ debate.id }}" data-source-language="{{ debate.language }}">{{ debate.description }}</p>{% endif %}
+        {% if debate.creator_id == session.user_id or current_user_role == 'Senpai Modo' %}
+        <form action="/debates/{{ debate.id }}/delete" method="post" class="mb-3"
+              onsubmit="return confirm({{ ('Delete this discussion permanently?' if current_language == 'en' else 'Supprimer définitivement ce débat ?') | tojson }});">
+            <button type="submit" class="btn btn-outline-danger btn-sm">{{ 'Delete discussion' if current_language == 'en' else 'Supprimer la discussion' }}</button>
+        </form>
+        {% endif %}
+        <details class="mb-3">
+            <summary class="glass-link">{{ 'Report discussion' if current_language == 'en' else 'Signaler la discussion' }}</summary>
+            <form action="/debates/{{ debate.id }}/report" method="post" class="mt-2">
+                <textarea name="reason" class="form-control glass-input mb-2" maxlength="500" rows="2"
+                          placeholder="{{ 'Reason for reporting (optional)' if current_language == 'en' else 'Raison du signalement (facultatif)' }}"></textarea>
+                <button type="submit" class="btn btn-outline-danger btn-sm">{{ 'Send report' if current_language == 'en' else 'Envoyer le signalement' }}</button>
+            </form>
+        </details>
+        <div class="debate-messages">
+            {% for message in debate.messages %}
+            <div class="debate-message">
+                {% if message.avatar %}
+                    <img class="inline-avatar" src="/avatar/{{ message.avatar }}" alt="">
+                {% endif %}
+                <strong>{{ message.username }}</strong>
+                <time>{{ message.created_at }}</time>
+                <p data-debate-text data-translate-id="debate-message-{{ message.id }}" data-source-language="{{ message.language }}">{{ message.content }}</p>
+            </div>
+            {% endfor %}
+        </div>
+        <form action="/debates/{{ debate.id }}/message" method="post" class="d-flex gap-2 mt-3">
+            <input name="content" class="form-control glass-input" maxlength="2000" placeholder="{{ 'Join the discussion...' if current_language == 'en' else 'Participer au débat...' }}" required>
+            <button class="glass-btn primary">{{ 'Send' if current_language == 'en' else 'Envoyer' }}</button>
+        </form>
+    </article>
+    {% else %}
+    <div class="glass-form-container text-center">
+        <p class="text-muted mb-0">{{ 'No discussions yet.' if current_language == 'en' else 'Aucun débat pour le moment.' }}</p>
+    </div>
+    {% endfor %}
+</div>
+<script>
+(() => {
+    const nodes = [...document.querySelectorAll('[data-debate-text]')];
+    const targetLanguage = {{ current_language|tojson }};
+    const pending = nodes.filter(node => node.dataset.sourceLanguage !== targetLanguage);
+    if (!pending.length) return;
+
+    const showTranslationToggle = (node, translated) => {
+              node.dataset.originalText = node.textContent;
+              node.textContent = translated;
+              const toggle = document.createElement('button');
+              toggle.type = 'button';
+              toggle.className = 'btn btn-sm btn-link p-0 ms-2 debate-translation-toggle';
+              toggle.textContent = targetLanguage === 'en' ? 'Show original' : 'Voir l’original';
+              toggle.addEventListener('click', () => {
+                  const showingOriginal = node.dataset.showingOriginal === 'true';
+                  node.textContent = showingOriginal ? translated : node.dataset.originalText;
+                  node.dataset.showingOriginal = String(!showingOriginal);
+                  toggle.textContent = showingOriginal
+                      ? (targetLanguage === 'en' ? 'Show original' : 'Voir l’original')
+                      : (targetLanguage === 'en' ? 'Show translation' : 'Voir la traduction');
+                  node.insertAdjacentElement('afterend', toggle);
+              });
+              node.insertAdjacentElement('afterend', toggle);
+    };
+
+    (async () => {
+        for (let offset = 0; offset < pending.length; offset += 40) {
+            const batch = pending.slice(offset, offset + 40);
+            try {
+                const response = await fetch('/debates/translate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({items: batch.map(node => ({
+                        id: node.dataset.translateId,
+                        text: node.textContent,
+                        language: node.dataset.sourceLanguage
+                    }))})
+                });
+                if (!response.ok) continue;
+                const data = await response.json();
+                for (const node of batch) {
+                    const translated = data.translations[node.dataset.translateId];
+              if (!translated || translated === node.textContent) continue;
+                    showTranslationToggle(node, translated);
+                }
+            } catch (_) {}
+        }
+    })();
+})();
+</script>
+{% endblock %}

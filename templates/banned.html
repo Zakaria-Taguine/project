@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compte banni</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body class="welcome-body banned-page">
+    <main class="banned-shell">
+        <div class="banned-icon">!</div>
+        <span class="welcome-kicker">Accès suspendu</span>
+        <h1>Votre compte a été banni</h1>
+        <p class="banned-username">{{ username }}</p>
+        <div class="banned-reason">
+            <strong>Raison du bannissement</strong>
+            <p>{{ reason or "Votre compte enfreint les règles de la communauté." }}</p>
+        </div>
+        <a href="/logout" class="glass-btn secondary">Quitter</a>
+    </main>
+</body>
+</html>

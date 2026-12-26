@@ -1,0 +1,265 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    {{ anime.display_title }}
+{% endblock %}
+
+{% block main %}
+    {% set aid = anime.id if anime.id is defined and anime.id is not none else anime.anime_id %}
+    <div class="container my-4" style="max-width: 800px;">
+        <div class="glass-form-container text-start" style="max-width: 100%; padding: 40px;">
+
+            <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+                <h1 class="text-white fw-bold m-0" style="color: var(--link-hover); font-size: 2rem;">{{ anime.display_title }}</h1>
+                <span class="badge text-white px-3 py-2 fs-6" style="background: var(--accent);">⭐ {{ 'Rating' if current_language == 'en' else 'Note' }} : {% if anime.rating and anime.rating > 0 %}{{ anime.rating }}/10{% else %}{{ 'Not rated' if current_language == 'en' else 'Non noté' }}{% endif %}</span>
+            </div>
+
+            {% if current_user_role in ['Senpai', 'Senpai Modo'] %}
+            <details class="mb-4 p-3 rounded" style="background: var(--panel-bg); border: 1px solid var(--border);">
+                <summary class="text-white fw-bold" style="cursor: pointer;">✏️ Modifier les informations</summary>
+                <form action="/anime/{{ aid }}/edit" method="post" enctype="multipart/form-data" class="row g-3 mt-2">
+                    <div class="col-md-6">
+                        <label class="form-label text-white-50">Titre</label>
+                        <input class="form-control glass-input" name="title" value="{{ anime.title }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-white-50">Titres alternatifs</label>
+                        <input class="form-control glass-input" name="alternate_titles" value="{{ (anime.alternate_titles or '')|replace('|', ', ') }}" placeholder="Séparés par des virgules">
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label text-white-50">Genres</label>
+                        <input class="form-control glass-input" name="genre" value="{{ anime.genre }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-white-50">Épisodes</label>
+                        <input class="form-control glass-input" name="episodes" type="number" min="0" value="{{ anime.episodes }}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-white-50">Année</label>
+                        <input class="form-control glass-input" name="release_year" type="number" min="0" value="{{ anime.release_year }}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label text-white-50">Note sur 10</label>
+                        <input class="form-control glass-input" name="rating" type="number" min="0" max="10" step="0.1" value="{{ anime.rating }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-white-50">Nouvelle affiche</label>
+                        <input class="form-control glass-input" name="image_file" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-white-50">URL de l’affiche</label>
+                        <input class="form-control glass-input" name="image_url" type="url" value="{{ anime.image_url }}">
+                    </div>
+                    <div class="col-md-4"><input class="form-control glass-input" name="website_1" value="{{ anime.website_1 }}" placeholder="Lien Anime-Sama"></div>
+                    <div class="col-md-4"><input class="form-control glass-input" name="website_2" value="{{ anime.website_2 }}" placeholder="Lien Franime"></div>
+                    <div class="col-md-4"><input class="form-control glass-input" name="website_3" value="{{ anime.website_3 }}" placeholder="Lien Aniverse"></div>
+                    <div class="col-12">
+                        <label class="form-label text-white-50">Synopsis</label>
+                        <textarea class="form-control glass-input" name="description" rows="5">{{ anime.description }}</textarea>
+                    </div>
+                    <div class="col-12"><button type="submit" class="glass-btn primary">Enregistrer les modifications</button></div>
+                </form>
+            </details>
+            {% endif %}
+
+            <div class="anime-detail-hero mb-4">
+                <div class="anime-detail-placeholder" aria-label="{{ 'Image of' if current_language == 'en' else 'Image de' }} {{ anime.display_title }}">
+                    <span>{{ anime.display_title }}</span>
+                </div>
+                {% if anime.image_url %}
+                    <img src="{{ anime.image_url }}" alt="{{ 'Poster of' if current_language == 'en' else 'Affiche de' }} {{ anime.display_title }}" class="anime-detail-image" referrerpolicy="no-referrer" onerror="this.hidden=true">
+                {% endif %}
+            </div>
+
+            <div class="mb-4">
+                <span style="font-size: 0.85rem; color: var(--link); font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 6px;">{{ 'Themes & Genres:' if current_language == 'en' else 'Thèmes et genres :' }}</span>
+                {% for g in anime.display_genres %}
+                    <span class="badge me-1 px-3 py-2" style="background: rgba(255, 255, 255, 0.08); color: var(--link); font-size: 0.85rem; font-weight: normal;">{{ g.strip() }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="row mb-4 text-muted" style="font-size: 0.95rem; color: #9ca3af !important;">
+                <div class="col-sm-6">📺 <strong>{{ 'Episodes:' if current_language == 'en' else 'Épisodes :' }}</strong> {{ anime.episodes }}</div>
+                <div class="col-sm-6">📅 <strong>{{ 'Release year:' if current_language == 'en' else 'Année de sortie :' }}</strong> {{ anime.release_year }}</div>
+            </div>
+
+            <div class="mb-4 p-3 rounded" style="background: var(--panel-bg); border: 1px solid var(--border);">
+                <h5 class="text-white mb-2" style="color: var(--link-hover); font-size: 1.1rem;">{{ 'Synopsis' if current_language == 'en' else 'Synopsis et présentation' }}</h5>
+                <p class="m-0" style="color: #d1d5db; line-height: 1.6; font-size: 0.95rem;">
+                    {% if anime.display_description %}
+                        {{ anime.display_description }}
+                    {% else %}
+                        {{ ('Dive into the captivating world of ' ~ anime.display_title ~ '. Follow the gripping storyline across ' ~ anime.episodes ~ ' episodes released in ' ~ anime.release_year ~ '.') if current_language == 'en' else ('Découvrez l’univers de ' ~ anime.display_title ~ ' et son histoire.') }}
+                    {% endif %}
+                </p>
+            </div>
+            {% if anime.anilist_url %}
+            <p class="small text-end mb-4"><a href="{{ anime.anilist_url }}" target="_blank" rel="noopener noreferrer" class="glass-link">{{ 'Source: AniList' if current_language == 'en' else 'Source : AniList' }} ↗</a></p>
+            {% endif %}
+
+            <div class="row g-2 mb-4">
+                <div class="col-sm-6">
+                    <form action="/toggle_watchlist/{{ aid }}" method="post" class="m-0">
+                        {% if (aid|string) in watchlist_ids %}
+                            <button type="submit" class="glass-btn primary w-100 py-2" style="background: var(--accent); font-size: 0.9rem;">
+                                📌 Dans ma liste (Retirer)
+                            </button>
+                        {% else %}
+                            <button type="submit" class="glass-btn secondary w-100 py-2" style="font-size: 0.9rem;">
+                                📌 Ajouter à ma liste
+                            </button>
+                        {% endif %}
+                    </form>
+                </div>
+                <div class="col-sm-6">
+                    <form action="/toggle_watched/{{ aid }}" method="post" class="m-0">
+                        {% if (aid|string) in watched_ids %}
+                            <button type="submit" class="glass-btn primary w-100 py-2" style="background: rgba(34, 197, 94, 0.7); font-size: 0.9rem;">
+                                ✔️ Déjà vu (Retirer)
+                            </button>
+                        {% else %}
+                            <button type="submit" class="glass-btn secondary w-100 py-2" style="font-size: 0.9rem;">
+                                👁️ Marquer comme vu
+                            </button>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
+
+            {% if anime.website_1 or anime.website_2 or anime.website_3 or anime.scan_url or anime.aniverse_scan_url or anime.kitsu_url %}
+            <div style="font-size: 0.85rem; color: var(--link); font-weight: 600; margin-bottom: 8px; text-transform: uppercase;">{{ 'Available catalog links:' if current_language == 'en' else 'Liens de catalogue disponibles :' }}</div>
+            <div class="d-flex gap-2 flex-wrap mb-4">
+                {% if anime.website_1 %}
+                <a href="{{ anime.website_1 }}" target="_blank" class="btn btn-outline-light flex-grow-1 py-2" style="font-size: 0.85rem;">Anime-Sama</a>
+                {% endif %}
+                {% if anime.scan_url %}
+                <a href="{{ anime.scan_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-info flex-grow-1 py-2" style="font-size: 0.85rem;">📚 Anime-Sama Scans</a>
+                {% endif %}
+                {% if anime.aniverse_scan_url %}
+                <a href="{{ anime.aniverse_scan_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-info flex-grow-1 py-2" style="font-size: 0.85rem;">📚 {{ 'Aniverse Manga catalog' if anime.aniverse_scan_url == 'https://aniverse.fr/manga' else 'Aniverse Scans' }}</a>
+                {% endif %}
+                {% if anime.website_2 %}
+                <a href="{{ anime.website_2 }}" target="_blank" class="btn btn-outline-light flex-grow-1 py-2" style="font-size: 0.85rem;">Franime</a>
+                {% endif %}
+                {% if anime.website_3 %}
+                <a href="{{ anime.website_3 }}" target="_blank" class="btn btn-outline-light flex-grow-1 py-2" style="font-size: 0.85rem;">Aniverse</a>
+                {% endif %}
+                {% if anime.kitsu_url %}
+                <a href="{{ anime.kitsu_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-info flex-grow-1 py-2" style="font-size: 0.85rem;">Kitsu</a>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="text-center">
+                <a href="/catalog" class="glass-link" style="font-size: 0.9rem;">&larr; Retour au catalogue</a>
+            </div>
+
+        </div>
+
+        <section class="comments-section glass-form-container text-start" id="comments" style="max-width: 100%;">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="m-0 text-start">Commentaires</h2>
+                <span class="comment-count">{{ comments|length }} publication{{ 's' if comments|length != 1 }}</span>
+            </div>
+
+            <form action="/anime/{{ aid }}/comment" method="post" enctype="multipart/form-data" class="comment-form mb-4">
+                <label for="comment-content" class="form-label">Ajouter un commentaire</label>
+                <textarea id="comment-content" name="content" class="form-control glass-input" rows="3" maxlength="2000" required placeholder="Partagez votre avis..."></textarea>
+                <label for="comment-attachment" class="form-label mt-3">Pièce jointe (facultative)</label>
+                <input id="comment-attachment" type="file" name="attachment" class="form-control glass-input" accept="image/png,image/jpeg,image/gif,image/webp,.pdf,.txt,.zip">
+                <div class="text-end mt-2">
+                    <button type="submit" class="glass-btn primary py-2 px-4">Publier</button>
+                </div>
+            </form>
+
+            <div class="comments-list">
+                {% for comment in comments %}
+                    <article class="comment-item" id="comment-{{ comment.id }}">
+                        {% if comment.avatar %}
+                            <img class="comment-avatar" src="/avatar/{{ comment.avatar }}" alt="">
+                        {% else %}
+                            <div class="comment-avatar">{{ comment.username[0]|upper }}</div>
+                        {% endif %}
+                        <div class="comment-body">
+                            <div class="comment-meta">
+                                <strong>{{ comment.username }}</strong>
+                                <span class="user-role-badge role-{{ comment.role|replace(' ', '-')|lower }}">{{ comment.role or 'Kohai' }}</span>
+                                <time>{{ comment.created_at }}</time>
+                            </div>
+                            <p>{{ comment.content }}</p>
+                            {% if comment.attachment_path %}
+                                <a class="comment-attachment" href="/static/uploads/{{ comment.attachment_path }}" target="_blank">
+                                    📎 {{ comment.attachment_name }}
+                                </a>
+                            {% endif %}
+                            <div class="comment-reactions">
+                                {% for label, reaction, symbol in [('J’aime', 'like', '👍'), ('J’adore', 'love', '❤️'), ('Drôle', 'laugh', '😂')] %}
+                                <form action="/anime/comment/{{ comment.id }}/react" method="post">
+                                    <button type="submit" name="reaction" value="{{ reaction }}" class="comment-reaction {% if user_reactions.get(comment.id) == reaction %}active{% endif %}">
+                                        {{ symbol }} {{ reaction_counts.get(comment.id, {}).get(reaction, 0) }}
+                                    </button>
+                                </form>
+                                {% endfor %}
+                            </div>
+
+                            <details class="reply-box">
+                                <summary class="comment-reply-button">↩ Répondre{% if replies.get(comment.id)|length %} <span class="reply-count">{{ replies.get(comment.id)|length }}</span>{% endif %}</summary>
+                                <form action="/anime/{{ aid }}/comment" method="post" enctype="multipart/form-data" class="mt-2">
+                                    <input type="hidden" name="parent_id" value="{{ comment.id }}">
+                                    <textarea name="content" class="form-control glass-input" rows="2" maxlength="2000" required placeholder="Répondre à {{ comment.username }}..."></textarea>
+                                    <input type="file" name="attachment" class="form-control glass-input mt-2" accept="image/png,image/jpeg,image/gif,image/webp,.pdf,.txt,.zip">
+                                    <div class="text-end mt-2">
+                                        <button type="submit" class="btn btn-sm btn-outline-light">Répondre</button>
+                                    </div>
+                                </form>
+                            </details>
+
+                            {% for reply in replies.get(comment.id, []) %}
+                                <article class="comment-reply">
+                                    {% if reply.avatar %}
+                                        <img class="comment-avatar small-avatar" src="/avatar/{{ reply.avatar }}" alt="">
+                                    {% else %}
+                                        <div class="comment-avatar small-avatar">{{ reply.username[0]|upper }}</div>
+                                    {% endif %}
+                                    <div class="comment-body">
+                                        <div class="comment-meta">
+                                            <strong>{{ reply.username }}</strong>
+                                            <span class="user-role-badge role-{{ reply.role|replace(' ', '-')|lower }}">{{ reply.role or 'Kohai' }}</span>
+                                            <time>{{ reply.created_at }}</time>
+                                        </div>
+                                        <p>{{ reply.content }}</p>
+                                        {% if reply.attachment_path %}
+                                            <a class="comment-attachment" href="/static/uploads/{{ reply.attachment_path }}" target="_blank">📎 {{ reply.attachment_name }}</a>
+                                        {% endif %}
+                                        <details class="reply-box">
+                                            <summary class="comment-reply-button">↩ Répondre</summary>
+                                            <form action="/anime/{{ aid }}/comment" method="post" enctype="multipart/form-data" class="mt-2">
+                                                <input type="hidden" name="parent_id" value="{{ reply.id }}">
+                                                <textarea name="content" class="form-control glass-input" rows="2" maxlength="2000" required placeholder="Répondre à {{ reply.username }}..."></textarea>
+                                                <input type="file" name="attachment" class="form-control glass-input mt-2" accept="image/png,image/jpeg,image/gif,image/webp,.pdf,.txt,.zip">
+                                                <div class="text-end mt-2">
+                                                    <button type="submit" class="btn btn-sm btn-outline-light">Répondre</button>
+                                                </div>
+                                            </form>
+                                        </details>
+                                        <div class="comment-reactions">
+                                            {% for reaction, symbol in [('like', '👍'), ('love', '❤️'), ('laugh', '😂')] %}
+                                            <form action="/anime/comment/{{ reply.id }}/react" method="post">
+                                                <button type="submit" name="reaction" value="{{ reaction }}" class="comment-reaction {% if user_reactions.get(reply.id) == reaction %}active{% endif %}">
+                                                    {{ symbol }} {{ reaction_counts.get(reply.id, {}).get(reaction, 0) }}
+                                                </button>
+                                            </form>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+                                </article>
+                            {% endfor %}
+                        </div>
+                    </article>
+                {% else %}
+                    <p class="text-center text-muted mb-0">Soyez le premier à commenter cet anime.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+{% endblock %}

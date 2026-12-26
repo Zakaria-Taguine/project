@@ -1,0 +1,465 @@
+{% extends "layout.html" %}
+
+{% block title %}
+    {{ 'Catalog' if current_language == 'en' else 'Catalogue' }}
+{% endblock %}
+
+{% block main %}
+    <div class="container my-4">
+        <div class="glass-form-container text-center mb-5" style="max-width: 800px; margin: 0 auto 30px auto;">
+            <h1 class="text-white mb-2" style="color: var(--link-hover); font-weight: 700;">{{ 'Anime catalog' if current_language == 'en' else 'Catalogue des anime' }}</h1>
+            <p class="lead m-0" style="color: var(--link);">{{ 'Browse the available series and manage your list and watched anime.' if current_language == 'en' else 'Parcourez les séries disponibles et gérez votre liste et vos anime vus.' }}</p>
+        </div>
+
+        {% if current_user_role in ['Senpai', 'Senpai Modo'] %}
+        <details class="glass-form-container mb-4" style="max-width: 100%;">
+            <summary class="text-white fw-bold" style="cursor: pointer; color: var(--link-hover);">{{ '▶ + Add an anime to the catalog' if current_language == 'en' else '▶ + Ajouter un anime au catalogue' }}</summary>
+            <form action="/anime/add" method="post" enctype="multipart/form-data" class="row g-3 text-start mt-3">
+                <div class="col-md-6"><input class="form-control glass-input" name="title" placeholder="{{ 'Title' if current_language == 'en' else 'Titre' }}" required></div>
+                <div class="col-md-6">
+                    <input class="form-control glass-input" name="alternate_titles" placeholder="{{ 'Alternative titles, separated by commas' if current_language == 'en' else 'Titres alternatifs, séparés par des virgules' }}">
+                </div>
+                <div class="col-12">
+                    <label class="form-label text-white-50">{{ 'Genres' if current_language == 'en' else 'Genres' }}</label>
+                    <div class="genre-select-list">
+                        <div class="genre-select-row">
+                            <select class="form-select glass-input" name="genre">
+                                <option value="">{{ 'Choose a genre…' if current_language == 'en' else 'Choisir un genre…' }}</option>
+                                {% for g in genres %}<option value="{{ g }}">{{ localize_genres(g, current_language)[0] }}</option>{% endfor %}
+                            </select>
+                            <button class="glass-btn secondary genre-add-row" type="button" aria-label="{{ 'Add another genre' if current_language == 'en' else 'Ajouter un autre genre' }}">+</button>
+                        </div>
+                    </div>
+                    <template class="genre-select-template"><div class="genre-select-row">
+                        <select class="form-select glass-input" name="genre">
+                            <option value="">{{ 'Choose a genre…' if current_language == 'en' else 'Choisir un genre…' }}</option>
+                            {% for g in genres %}<option value="{{ g }}">{{ localize_genres(g, current_language)[0] }}</option>{% endfor %}
+                        </select>
+                        <button class="glass-btn secondary genre-add-row" type="button" aria-label="{{ 'Add another genre' if current_language == 'en' else 'Ajouter un autre genre' }}">+</button>
+                        <button class="btn btn-outline-danger genre-remove-row" type="button" aria-label="{{ 'Remove genre' if current_language == 'en' else 'Retirer ce genre' }}">−</button>
+                    </div></template>
+                </div>
+                <div class="col-md-4"><label class="form-label text-white-50">{{ 'Number of episodes' if current_language == 'en' else 'Nombre d’épisodes' }}</label><input class="form-control glass-input" name="episodes" type="number" min="0" placeholder="{{ 'e.g. 12' if current_language == 'en' else 'Ex. : 12' }}" required></div>
+                <div class="col-md-4"><label class="form-label text-white-50">{{ 'Release year' if current_language == 'en' else 'Année de sortie' }}</label><input class="form-control glass-input" name="release_year" type="number" min="0" placeholder="{{ 'e.g. 2024' if current_language == 'en' else 'Ex. : 2024' }}" required></div>
+                <div class="col-md-4"><label class="form-label text-white-50">{{ 'Rating out of 10' if current_language == 'en' else 'Note sur 10' }}</label><input class="form-control glass-input" name="rating" type="number" min="0" max="10" step="0.1" placeholder="{{ 'e.g. 8.5' if current_language == 'en' else 'Ex. : 8,5' }}" required></div>
+                <div class="col-md-6">
+                    <label class="form-label text-white-50" for="anime-image-file">{{ 'Import a poster' if current_language == 'en' else 'Importer une affiche' }}</label>
+                    <input id="anime-image-file" class="form-control glass-input" name="image_file" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-white-50" for="anime-image-url">{{ 'Or use a URL' if current_language == 'en' else 'Ou utiliser une URL' }}</label>
+                    <input id="anime-image-url" class="form-control glass-input" name="image_url" type="url" placeholder="https://...">
+                </div>
+                <div class="col-12"><textarea class="form-control glass-input" name="description" rows="3" placeholder="{{ 'Synopsis' if current_language == 'en' else 'Synopsis' }}"></textarea></div>
+                <div class="col-12"><button type="submit" class="glass-btn primary">{{ 'Add directly' if current_language == 'en' else 'Ajouter directement' }}</button></div>
+            </form>
+        </details>
+        {% endif %}
+
+        {% if current_user_role == 'Kohai' %}
+        <details class="glass-form-container mb-4" style="max-width: 100%;">
+            <summary class="text-white fw-bold" style="cursor: pointer; color: var(--link-hover);">✨ {{ 'Request an anime addition' if current_language == 'en' else 'Demander l’ajout d’un anime' }}</summary>
+            <form action="/anime/claim" method="post" enctype="multipart/form-data" class="row g-3 text-start mt-3">
+                <div class="col-md-6"><input class="form-control glass-input" name="title" placeholder="{{ 'Title' if current_language == 'en' else 'Titre' }}" required></div>
+                <div class="col-12">
+                    <label class="form-label text-white-50">{{ 'Genres' if current_language == 'en' else 'Genres' }}</label>
+                    <div class="genre-select-list">
+                        <div class="genre-select-row">
+                            <select class="form-select glass-input" name="genre">
+                                <option value="">{{ 'Choose a genre…' if current_language == 'en' else 'Choisir un genre…' }}</option>
+                                {% for g in genres %}<option value="{{ g }}">{{ localize_genres(g, current_language)[0] }}</option>{% endfor %}
+                            </select>
+                            <button class="glass-btn secondary genre-add-row" type="button" aria-label="{{ 'Add another genre' if current_language == 'en' else 'Ajouter un autre genre' }}">+</button>
+                        </div>
+                    </div>
+                    <template class="genre-select-template"><div class="genre-select-row">
+                        <select class="form-select glass-input" name="genre">
+                            <option value="">{{ 'Choose a genre…' if current_language == 'en' else 'Choisir un genre…' }}</option>
+                            {% for g in genres %}<option value="{{ g }}">{{ localize_genres(g, current_language)[0] }}</option>{% endfor %}
+                        </select>
+                        <button class="glass-btn secondary genre-add-row" type="button" aria-label="{{ 'Add another genre' if current_language == 'en' else 'Ajouter un autre genre' }}">+</button>
+                        <button class="btn btn-outline-danger genre-remove-row" type="button" aria-label="{{ 'Remove genre' if current_language == 'en' else 'Retirer ce genre' }}">−</button>
+                    </div></template>
+                </div>
+                <div class="col-md-4"><label class="form-label text-white-50">{{ 'Number of episodes' if current_language == 'en' else 'Nombre d’épisodes' }}</label><input class="form-control glass-input" name="episodes" type="number" min="0" placeholder="{{ 'e.g. 12' if current_language == 'en' else 'Ex. : 12' }}"></div>
+                <div class="col-md-4"><label class="form-label text-white-50">{{ 'Release year' if current_language == 'en' else 'Année de sortie' }}</label><input class="form-control glass-input" name="release_year" type="number" min="0" placeholder="{{ 'e.g. 2024' if current_language == 'en' else 'Ex. : 2024' }}"></div>
+                <div class="col-md-4"><label class="form-label text-white-50">{{ 'Rating out of 10' if current_language == 'en' else 'Note sur 10' }}</label><input class="form-control glass-input" name="rating" type="number" min="0" max="10" step="0.1" placeholder="{{ 'e.g. 8.5' if current_language == 'en' else 'Ex. : 8,5' }}"></div>
+                <div class="col-md-6">
+                    <label class="form-label text-white-50" for="anime-request-image-file">{{ 'Import a poster' if current_language == 'en' else 'Importer une affiche' }}</label>
+                    <input id="anime-request-image-file" class="form-control glass-input" name="image_file" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label text-white-50" for="anime-request-image-url">{{ 'Or use a URL' if current_language == 'en' else 'Ou utiliser une URL' }}</label>
+                    <input id="anime-request-image-url" class="form-control glass-input" name="image_url" type="url" placeholder="https://...">
+                </div>
+                <div class="col-12"><textarea class="form-control glass-input" name="description" rows="3" placeholder="{{ 'Synopsis or useful information' if current_language == 'en' else 'Synopsis ou informations utiles' }}"></textarea></div>
+                <div class="col-12"><button type="submit" class="glass-btn primary">{{ 'Send request' if current_language == 'en' else 'Envoyer la demande' }}</button></div>
+            </form>
+        </details>
+        {% endif %}
+
+        <div class="row g-4 align-items-start">
+            <!-- LEFT: search + theme filter sidebar -->
+            <div class="col-lg-3 col-md-4">
+                <form method="get" action="/catalog" id="catalog-filter">
+                    <input type="hidden" name="per_page" value="{{ per_page }}">
+                    <div class="mb-3">
+                        <label for="catalog-type" class="form-label" style="color: var(--link); font-size: 0.82rem; font-weight: 600; text-transform: uppercase;">{{ 'Filter by type' if current_language == 'en' else 'Filtrer par type' }}</label>
+                        <select id="catalog-type" name="catalog_type" class="form-select glass-input">
+                            <option value="all" {% if catalog_type == 'all' %}selected{% endif %}>{{ 'All types' if current_language == 'en' else 'Tous les types' }}</option>
+                            <option value="anime" {% if catalog_type == 'anime' %}selected{% endif %}>Anime</option>
+                            <option value="film" {% if catalog_type == 'film' %}selected{% endif %}>{{ 'Films' if current_language == 'en' else 'Films' }}</option>
+                            <option value="scans" {% if catalog_type == 'scans' %}selected{% endif %}>Scans</option>
+                        </select>
+                    </div>
+                    <div class="mb-3 position-relative">
+                        <input type="text" name="q" class="form-control glass-input" id="search-input"
+                               placeholder="{{ 'Search for an anime...' if current_language == 'en' else 'Rechercher un anime...' }}" value="{{ query }}"
+                               autocomplete="off">
+                        <div id="search-results" class="dropdown-menu catalog-search-results" style="position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 1000; max-height: 300px; overflow-y: auto; background: var(--panel-bg); border: 1px solid var(--border);">
+                            <div id="search-results-list" class="p-2" data-empty-message="{{ 'Type to search for an anime...' if current_language == 'en' else 'Tapez pour rechercher un anime...' }}" data-no-results="{{ 'No results for' if current_language == 'en' else 'Aucun résultat pour' }}" style="max-height: 280px; overflow-y: auto;">
+                                <p class="text-muted text-center py-2 m-0" style="font-size: 0.85rem;">{{ 'Type to search for an anime...' if current_language == 'en' else 'Tapez pour rechercher un anime...' }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-grid mb-3">
+                        <button type="submit" class="glass-btn primary py-2" style="border-radius: 12px;">{{ 'Search' if current_language == 'en' else 'Rechercher' }}</button>
+                    </div>
+
+                    <div class="glass-form-container text-start" style="max-width: 100%; padding: 20px;">
+                        <div class="mb-3">
+                            <span style="font-size: 0.8rem; color: var(--link); font-weight: 600; text-transform: uppercase;">{{ '🎞️ Filter by theme' if current_language == 'en' else '🎞️ Filtrer par thème' }}</span>
+                            {% if selected_genres or query or catalog_type != 'all' %}
+                                <a href="/catalog" class="glass-link ms-2" style="font-size: 0.8rem;">✕ {{ 'Clear all' if current_language == 'en' else 'Tout effacer' }}</a>
+                            {% endif %}
+                        </div>
+                        <input type="search" id="theme-search" class="form-control glass-input mb-3"
+                               placeholder="{{ 'Search themes…' if current_language == 'en' else 'Rechercher un thème…' }}"
+                               aria-label="{{ 'Search themes' if current_language == 'en' else 'Rechercher un thème' }}"
+                               autocomplete="off">
+                        <div class="theme-chip-list">
+                            {% for g in genres %}
+                            <label class="theme-chip" data-theme-name="{{ localize_genres(g, current_language)[0] | lower }}" title="{{ genre_counts.get(g, 0) }} {{ 'anime in this theme' if current_language == 'en' else 'anime dans ce thème' }}">
+                                <input type="checkbox" name="genre" value="{{ g }}"
+                                       {% if g in selected_genres %}checked{% endif %}
+                                       >
+                                {{ localize_genres(g, current_language)[0] }} <small class="theme-chip-count">({{ genre_counts.get(g, 0) }})</small>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </form>
+            </div><!-- /filter sidebar -->
+
+            <!-- RIGHT: anime results -->
+            <div class="col-lg-9 col-md-8">
+                <p class="text-center mb-4" style="color: var(--link); font-size: 0.9rem;">
+                    {% if total > 0 %}
+                        {{ 'Showing' if current_language == 'en' else 'Affichage de' }} {{ (page - 1) * per_page + 1 }}–{{ [page * per_page, total] | min }}
+                        {{ 'of' if current_language == 'en' else 'sur' }} {{ total }} anime
+                        &bull; {{ 'Page' if current_language == 'en' else 'Page' }} {{ page }} {{ 'of' if current_language == 'en' else 'sur' }} {{ total_pages }}
+                        {% if selected_genres %}
+                            <br><span style="font-size: 0.82rem;">{{ 'Themes' if selected_genres | length > 1 and current_language == 'en' else ('Theme' if current_language == 'en' else 'Thème' + ('s' if selected_genres | length > 1 else '')) }}: {{ selected_genres | map('localize_genres', current_language) | map('first') | join(' + ') }}</span>
+                        {% endif %}
+                    {% else %}
+                        {{ 'No anime found' if current_language == 'en' else 'Aucun anime trouvé' }}{% if query %} {{ 'for' if current_language == 'en' else 'pour' }} "{{ query }}"{% endif %}{% if selected_genres %} {{ 'in' if current_language == 'en' else 'dans' }} {{ selected_genres | map('localize_genres', current_language) | map('first') | join(' + ') }}{% endif %}
+                    {% endif %}
+                </p>
+
+                <form action="/catalog" method="get" class="d-flex justify-content-end align-items-center gap-2 mb-3">
+                    {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+                    <input type="hidden" name="catalog_type" value="{{ catalog_type }}">
+                    {% for g in selected_genres %}<input type="hidden" name="genre" value="{{ g }}">{% endfor %}
+                    <label for="catalog-per-page" class="mb-0" style="color: var(--link); font-size: 0.9rem;">{{ 'Anime per page' if current_language == 'en' else 'Anime par page' }}</label>
+                    <select id="catalog-per-page" name="per_page" class="form-select glass-input" style="width: auto; min-width: 88px;">
+                        {% for amount in [12, 24, 48, 96] %}
+                            <option value="{{ amount }}" {% if per_page == amount %}selected{% endif %}>{{ amount }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+
+                <div class="row g-4">
+                    {% for anime in animes %}
+                        {% set aid = anime.id if anime.id is defined and anime.id is not none else anime.anime_id %}
+                        <div class="col-sm-6 col-lg-4 d-flex flex-column catalog-anime-column">
+                            <div class="glass-card anime-clickable-card text-start h-100 d-flex flex-column justify-content-between p-3 flex-grow-1" data-anime-url="/anime/{{ aid }}" style="border-top: 3px solid var(--border-strong); cursor: pointer;">
+                                <div>
+                                    {% if anime.image_url %}
+                                        <a href="/anime/{{ aid }}" class="catalog-anime-cover-link">
+                                            <img src="{{ anime.image_url }}" alt="{{ 'Poster of' if current_language == 'en' else 'Affiche de' }} {{ anime.display_title }}" class="catalog-anime-cover" loading="lazy" referrerpolicy="no-referrer">
+                                        </a>
+                                    {% endif %}
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <h5 class="text-white fw-bold m-0" style="font-size: 1.1rem;">
+                                            <a href="/anime/{{ aid }}" class="glass-link text-decoration-none">{{ anime.display_title }}</a>
+                                        </h5>
+                                        <span class="badge text-white px-2 py-1" style="background: var(--accent); align-self: center;">⭐ {% if anime.rating and anime.rating > 0 %}{{ anime.rating }}{% else %}{{ 'Not rated' if current_language == 'en' else 'Non noté' }}{% endif %}</span>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <span class="badge catalog-anime-genres" style="background: rgba(255, 255, 255, 0.08); color: var(--link); font-size: 0.75rem;">{{ anime.display_genres }}</span>
+                                    </div>
+
+                                    <p class="text-muted mb-3" style="font-size: 0.82rem; color: #9ca3af !important;">
+                                        📺 Ep: {{ anime.episodes }} &bull; 📅 {{ anime.release_year }}
+                                    </p>
+                                </div>
+
+                                <div class="d-flex flex-column gap-1">
+                                    <form action="/toggle_watchlist/{{ aid }}" method="post" class="mb-2">
+                                        {% if (aid|string) in watchlist_ids %}
+                                            <button type="submit" class="glass-btn primary w-100 py-1" style="font-size: 0.8rem; background: var(--accent);">
+                                                {{ '📌 In "To watch" (Remove)' if current_language == 'en' else '📌 Dans « À voir » (Retirer)' }}
+                                            </button>
+                                        {% else %}
+                                            <button type="submit" class="glass-btn secondary w-100 py-1" style="font-size: 0.8rem;">
+                                                {{ '📌 Add to "To watch"' if current_language == 'en' else '📌 Ajouter à « À voir »' }}
+                                            </button>
+                                        {% endif %}
+                                    </form>
+
+                                    <form action="/toggle_watched/{{ aid }}" method="post" class="mb-3">
+                                        {% if (aid|string) in watched_ids %}
+                                            <button type="submit" class="glass-btn primary w-100 py-1" style="font-size: 0.8rem; background: rgba(34, 197, 94, 0.7);">
+                                                {{ '✔️ Already watched' if current_language == 'en' else '✔️ Déjà vu' }}
+                                            </button>
+                                        {% else %}
+                                            <button type="submit" class="glass-btn secondary w-100 py-1" style="font-size: 0.8rem;">
+                                                {{ '👁️ Mark as watched' if current_language == 'en' else '👁️ Marquer comme vu' }}
+                                            </button>
+                                        {% endif %}
+                                    </form>
+
+                                    <div style="font-size: 0.75rem; color: var(--link); font-weight: 600; margin-bottom: 4px; text-transform: uppercase;">{{ 'Streaming servers:' if current_language == 'en' else 'Serveurs de streaming :' }}</div>
+                                    <div class="catalog-server-links d-flex flex-wrap gap-1">
+                                        <a href="{{ anime.website_1 }}" target="_blank" class="btn btn-sm btn-outline-light flex-grow-1" style="font-size: 0.7rem;">Anime-Sama</a>
+                                        {% if anime.scan_url %}<a href="{{ anime.scan_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-info flex-grow-1" style="font-size: 0.7rem;">📚 Anime-Sama Scans</a>{% endif %}
+                                        {% if anime.aniverse_scan_url %}<a href="{{ anime.aniverse_scan_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-info flex-grow-1" style="font-size: 0.7rem;">📚 {{ 'Aniverse Manga catalog' if anime.aniverse_scan_url == 'https://aniverse.fr/manga' else 'Aniverse Scans' }}</a>{% endif %}
+                                        <a href="{{ anime.website_2 }}" target="_blank" class="btn btn-sm btn-outline-light flex-grow-1" style="font-size: 0.7rem;">Franime</a>
+                                        <a href="{{ anime.website_3 }}" target="_blank" class="btn btn-sm btn-outline-light flex-grow-1" style="font-size: 0.7rem;">Aniverse</a>
+                                    </div>
+                                    {% if current_user_role == 'Senpai Modo' %}
+                                    <form action="/anime/{{ aid }}/delete" method="post" class="mt-2 catalog-delete-form" data-confirm-message="{{ ('Delete ' ~ anime.title ~ ' from the catalog? This action cannot be undone.') if current_language == 'en' else ('Supprimer ' ~ anime.title ~ ' du catalogue ? Cette action est irréversible.') }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger w-100">{{ 'Delete anime' if current_language == 'en' else 'Supprimer l’anime' }}</button>
+                                    </form>
+                                    {% endif %}
+                                    {% if current_user_role in ['Senpai', 'Senpai Modo'] %}
+                                    <a href="/anime/{{ aid }}" class="btn btn-sm btn-outline-warning w-100 mt-2">{{ 'Edit information' if current_language == 'en' else 'Modifier les informations' }}</a>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Like/Dislike buttons & Feedback -->
+                            <div class="reaction-actions d-flex flex-column align-items-center gap-2 mt-3">
+                                <div class="d-flex gap-2 w-100">
+                                    <form action="/like/{{ aid }}" method="post" class="flex-grow-1">
+                                        <button type="submit" class="btn btn-sm {% if aid|string in likes %}btn-success{% else %}btn-outline-success{% endif %} w-100 py-2" style="font-size: 0.8rem;">
+                                            {{ '👍 Like' if current_language == 'en' else '👍 J’aime' }}
+                                        </button>
+                                    </form>
+                                    <form action="/dislike/{{ aid }}" method="post" class="flex-grow-1">
+                                        <button type="submit" class="btn btn-sm {% if aid|string in dislikes %}btn-danger{% else %}btn-outline-danger{% endif %} w-100 py-2" style="font-size: 0.8rem;">
+                                            {{ '👎 Dislike' if current_language == 'en' else '👎 Je n’aime pas' }}
+                                        </button>
+                                    </form>
+                                </div>
+                                <!-- Reaction feedback area -->
+                                <div class="d-flex align-items-center justify-content-center text-white text-center px-3 py-2 rounded w-100" style="background: var(--panel-bg); border: 1px solid var(--border); min-height: 36px; font-size: 0.85rem; color: var(--link);">
+                                    <span id="reaction-{{ aid }}">
+                                        {% if aid|string in likes %}
+                                            {{ '👍 You like this anime' if current_language == 'en' else '👍 Vous aimez cet anime' }}
+                                        {% elif aid|string in dislikes %}
+                                            {{ '👎 You dislike this anime' if current_language == 'en' else '👎 Vous n’aimez pas cet anime' }}
+                                        {% else %}
+                                            {{ 'Tap 👍 or 👎 to react' if current_language == 'en' else 'Appuyez sur 👍 ou 👎 pour réagir' }}
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                {% if not animes %}
+                    <div class="glass-form-container text-center mt-4" style="max-width: 500px; margin: 0 auto;">
+                        <p class="m-0" style="color: var(--link);">{{ '🎬 Nothing here — try a different search, theme, or page.' if current_language == 'en' else '🎬 Aucun résultat — essayez une autre recherche, un autre thème ou une autre page.' }}</p>
+                    </div>
+                {% endif %}
+
+                {% if total_pages > 1 %}
+                <nav aria-label="{{ 'Anime catalog pagination' if current_language == 'en' else 'Pagination du catalogue' }}" class="mt-4">
+                    <ul class="pagination justify-content-center flex-wrap mb-0">
+                        {% if page > 1 %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('catalog', page=page - 1, per_page=per_page, q=query or None, genre=selected_genres or None, catalog_type=catalog_type) }}">&laquo; {{ 'Previous' if current_language == 'en' else 'Précédent' }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">&laquo; {{ 'Previous' if current_language == 'en' else 'Précédent' }}</span></li>
+                        {% endif %}
+
+                        {% for p in pagination %}
+                            {% if p is none %}
+                                <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                            {% elif p == page %}
+                                <li class="page-item active"><span class="page-link">{{ p }}</span></li>
+                            {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('catalog', page=p, per_page=per_page, q=query or None, genre=selected_genres or None, catalog_type=catalog_type) }}">{{ p }}</a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if page < total_pages %}
+                            <li class="page-item">
+                                <a class="page-link" href="{{ url_for('catalog', page=page + 1, per_page=per_page, q=query or None, genre=selected_genres or None, catalog_type=catalog_type) }}">{{ 'Next' if current_language == 'en' else 'Suivant' }} &raquo;</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">{{ 'Next' if current_language == 'en' else 'Suivant' }} &raquo;</span></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            </div><!-- /results -->
+        </div><!-- /layout row -->
+    </div><!-- /container -->
+
+    <style>
+        #search-results { display: none; z-index: 1000; }
+        #search-results.show { display: block; }
+        .search-result-item a { text-decoration: none; }
+        .search-result-item:active { background: var(--panel-bg); }
+        .like-btn.active, .dislike-btn.active { cursor: default; }
+    </style>
+
+    <script>
+        const themeSearch = document.getElementById('theme-search');
+        const themeChips = Array.from(document.querySelectorAll('.theme-chip'));
+        themeSearch.addEventListener('input', () => {
+            const term = themeSearch.value.trim().toLocaleLowerCase();
+            themeChips.forEach(chip => {
+                chip.hidden = !chip.dataset.themeName.includes(term);
+            });
+        });
+
+        document.getElementById('catalog-filter').addEventListener('change', event => {
+            if (event.target.matches('input[name="genre"], select[name="catalog_type"]')) event.currentTarget.submit();
+        });
+        document.getElementById('catalog-per-page').addEventListener('change', event => {
+            event.currentTarget.form.submit();
+        });
+        document.querySelectorAll('.catalog-delete-form').forEach(form => {
+            form.addEventListener('submit', event => {
+                if (!window.confirm(form.dataset.confirmMessage)) event.preventDefault();
+            });
+        });
+
+        document.querySelectorAll('form[action="/anime/add"], form[action="/anime/claim"]').forEach(form => {
+            form.addEventListener('click', event => {
+                const addButton = event.target.closest('.genre-add-row');
+                const removeButton = event.target.closest('.genre-remove-row');
+                if (addButton) {
+                    const template = form.querySelector('.genre-select-template');
+                    const row = template.content.firstElementChild.cloneNode(true);
+                    addButton.closest('.genre-select-row').after(row);
+                    row.querySelector('select').focus();
+                } else if (removeButton) {
+                    removeButton.closest('.genre-select-row').remove();
+                }
+            });
+        });
+
+        const searchInput = document.getElementById('search-input');
+        const searchResults = document.getElementById('search-results');
+        const searchResultsList = document.getElementById('search-results-list');
+        let searchTimeout = null;
+        let catalogSearchRequest = null;
+        let catalogSearchSequence = 0;
+        const catalogSearchCache = new Map();
+
+        function renderCatalogSuggestions(data, query) {
+            searchResultsList.replaceChildren();
+            if (data.length === 0) {
+                const empty = document.createElement('p');
+                empty.className = 'text-muted text-center py-2 m-0';
+                empty.style.fontSize = '0.85rem';
+                empty.textContent = searchResultsList.dataset.noResults + ' "' + query + '"';
+                searchResultsList.appendChild(empty);
+                searchResults.classList.remove('show');
+                return;
+            }
+
+            const list = document.createElement('ul');
+            list.className = 'list-unstyled mb-0';
+            data.forEach(result => {
+                const item = document.createElement('li');
+                item.className = 'search-result-item';
+                item.style.cssText = 'cursor: pointer; padding: 6px 12px; border-bottom: 1px solid var(--border);';
+                const link = document.createElement('a');
+                link.href = '/anime/' + encodeURIComponent(result.id);
+                link.className = 'glass-link text-decoration-none';
+                link.style.cssText = 'color: var(--link); display: block;';
+                link.textContent = result.title;
+                item.appendChild(link);
+                list.appendChild(item);
+            });
+            searchResultsList.appendChild(list);
+            searchResults.classList.add('show');
+        }
+
+        searchInput.addEventListener('focus', function() {
+            if (this.value.trim().length > 0) {
+                searchResults.classList.add('show');
+            }
+        });
+
+        searchInput.addEventListener('input', function() {
+            const q = this.value.trim();
+            const isEmpty = q.length < 1;
+
+            if (isEmpty) {
+                catalogSearchSequence++;
+                if (catalogSearchRequest) catalogSearchRequest.abort();
+                searchResults.classList.remove('show');
+                const list = document.getElementById('search-results-list');
+                if (list) {
+                    const empty = document.createElement('p');
+                    empty.className = 'text-muted text-center py-2 m-0';
+                    empty.style.fontSize = '0.85rem';
+                    empty.textContent = list.dataset.emptyMessage;
+                    list.replaceChildren(empty);
+                }
+                return;
+            }
+
+            clearTimeout(searchTimeout);
+            const sequence = ++catalogSearchSequence;
+            searchTimeout = setTimeout(() => {
+                const cacheKey = q.toLocaleLowerCase();
+                if (catalogSearchCache.has(cacheKey)) {
+                    renderCatalogSuggestions(catalogSearchCache.get(cacheKey), q);
+                    return;
+                }
+                if (catalogSearchRequest) catalogSearchRequest.abort();
+                catalogSearchRequest = new AbortController();
+                fetch('/search?q=' + encodeURIComponent(q), {signal: catalogSearchRequest.signal})
+                    .then(r => r.json())
+                    .then(data => {
+                        if (sequence !== catalogSearchSequence) return;
+                        if (catalogSearchCache.size >= 50) catalogSearchCache.delete(catalogSearchCache.keys().next().value);
+                        catalogSearchCache.set(cacheKey, data);
+                        renderCatalogSuggestions(data, q);
+                    })
+                    .catch(error => {
+                        if (error.name !== 'AbortError' && sequence === catalogSearchSequence) searchResults.classList.remove('show');
+                    });
+            }, 60);
+        });
+
+        document.addEventListener('click', function(e) {
+            if (!searchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                searchResults.classList.remove('show');
+            }
+        });
+
+    </script>
+{% endblock %}

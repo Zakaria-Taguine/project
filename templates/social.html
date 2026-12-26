@@ -1,0 +1,189 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ 'Social' }}{% endblock %}
+
+{% block main %}
+<div class="container my-4 social-page">
+    <h1 class="text-center mb-4">{{ 'Social hub' if current_language == 'en' else 'Coin social' }}</h1>
+
+    <section class="glass-form-container social-chat-panel">
+        <h3>{{ 'Messages' if current_language == 'en' else 'Messages' }}</h3>
+        {% if friends %}
+            {% set ns = namespace(active_friend=none) %}
+            {% for friend in friends %}
+                {% if ns.active_friend is none and (not request.args.get('chat') or friend.id|string == request.args.get('chat')) %}
+                    {% set ns.active_friend = friend %}
+                {% endif %}
+            {% endfor %}
+            {% if ns.active_friend is none %}
+                {% set ns.active_friend = friends[0] %}
+            {% endif %}
+            <div class="social-chat-layout">
+                <aside class="social-chat-sidebar" aria-label="{{ 'Choose a conversation' if current_language == 'en' else 'Choisir une conversation' }}">
+                    {% for friend in friends %}
+                    <button class="social-conversation-choice {% if friend.id == ns.active_friend.id %}active{% endif %}"
+                            type="button" data-conversation="{{ friend.id }}">
+                        {% if friend.avatar %}
+                            <img class="social-avatar" src="/avatar/{{ friend.avatar }}" alt="">
+                        {% else %}
+                            <span class="social-avatar social-avatar-placeholder">{{ friend.username[0]|upper }}</span>
+                        {% endif %}
+                        <span>{{ friend.username }}</span>
+                    </button>
+                    {% endfor %}
+                </aside>
+
+                {% for friend in friends %}
+                <div class="social-conversation" data-conversation-panel="{{ friend.id }}"
+                     {% if friend.id != ns.active_friend.id %}hidden{% endif %}>
+                    <div class="social-conversation-header">
+                        <h4>{{ friend.username }}</h4>
+                    </div>
+                    <div class="social-message-list">
+                        {% for message in conversations.get(friend.id, []) %}
+                        <div class="social-message {% if message.sender_id == session.user_id %}sent{% else %}received{% endif %}">
+                            {% if message.sender_avatar %}
+                                <img class="social-avatar" src="/avatar/{{ message.sender_avatar }}" alt="">
+                            {% else %}
+                                <span class="social-avatar social-avatar-placeholder">{{ message.sender_name[0]|upper }}</span>
+                            {% endif %}
+                            <strong>{{ message.sender_name }}</strong>
+                            <p>{{ message.content }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <form action="/messages/{{ friend.id }}" method="post" class="social-message-form">
+                        <input name="content" class="form-control glass-input" maxlength="2000" placeholder="{{ 'Write a message to' if current_language == 'en' else 'Écrire un message à' }} {{ friend.username }}..." required>
+                        <button class="glass-btn primary">{{ 'Send' if current_language == 'en' else 'Envoyer' }}</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="text-muted">{{ 'Add friends to start a conversation.' if current_language == 'en' else 'Ajoutez des amis pour commencer une conversation.' }}</p>
+        {% endif %}
+    </section>
+
+    <button id="add-friends-button" class="glass-btn primary mb-4" type="button">{{ 'Add friends' if current_language == 'en' else 'Ajouter des amis' }}</button>
+    <section id="friend-search-panel" class="glass-form-container mb-4" {% if not user_query %}hidden{% endif %}>
+        <h3>{{ 'Search users' if current_language == 'en' else 'Rechercher des utilisateurs' }}</h3>
+        <form action="/social" method="get" class="d-flex gap-2 mb-3">
+            <input id="social-user-search" name="q" value="{{ user_query }}" class="form-control glass-input" type="search" placeholder="{{ 'Search by name' if current_language == 'en' else 'Rechercher par nom' }}">
+            <button class="glass-btn primary" type="submit">{{ 'Search' if current_language == 'en' else 'Rechercher' }}</button>
+        </form>
+        <p id="friend-search-empty" class="text-muted" {% if user_query and users %}hidden{% endif %}>{% if user_query and not users %}{{ 'No users found.' if current_language == 'en' else 'Aucun utilisateur trouvé.' }}{% else %}{{ 'Type a name to show results.' if current_language == 'en' else 'Tapez un nom pour afficher les résultats.' }}{% endif %}</p>
+        {% for user in users %}
+        {% set friendship = relation.get(user.id) %}
+        <div class="social-user-row social-user" data-name="{{ user.username|lower }}" {% if not user_query %}hidden{% endif %}>
+            <div class="d-flex align-items-center gap-3">
+                {% if user.avatar %}
+                    <img class="social-avatar" src="/avatar/{{ user.avatar }}" alt="">
+                {% else %}
+                    <span class="social-avatar social-avatar-placeholder">{{ user.username[0]|upper }}</span>
+                {% endif %}
+                <strong><a href="/profile/{{ user.id }}" class="glass-link text-decoration-none">{{ user.username }}</a></strong>
+                <span class="user-role-badge">{{ user.role or 'Kohai' }}</span>
+            </div>
+            {% if friendship and friendship.status == 'accepted' %}
+                <span class="text-success">{{ 'Friend' if current_language == 'en' else 'Ami' }}</span>
+            {% elif friendship and friendship.status == 'pending' and friendship.requester_id == session.user_id %}
+                <span class="text-muted">{{ 'Request sent' if current_language == 'en' else 'Demande envoyée' }}</span>
+            {% elif friendship and friendship.status == 'pending' %}
+                <span class="text-muted">{{ 'Request received' if current_language == 'en' else 'Demande reçue' }}</span>
+            {% else %}
+                <form action="/friends/request/{{ user.id }}" method="post">
+                    <button class="glass-btn primary">{{ 'Add' if current_language == 'en' else 'Ajouter' }}</button>
+                </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </section>
+
+    {% if incoming %}
+    <section class="glass-form-container mb-4">
+        <h3>{{ 'Received requests' if current_language == 'en' else 'Demandes reçues' }}</h3>
+        {% for user in incoming %}
+        <div class="social-user-row">
+            <span>{{ user.username }}</span>
+            <span class="d-flex gap-2">
+                <form action="/friends/respond/{{ user.id }}" method="post">
+                    <button class="glass-btn primary" name="action" value="accept">{{ 'Accept' if current_language == 'en' else 'Accepter' }}</button>
+                </form>
+                <form action="/friends/respond/{{ user.id }}" method="post">
+                    <button class="glass-btn secondary" name="action" value="reject">{{ 'Decline' if current_language == 'en' else 'Refuser' }}</button>
+                </form>
+            </span>
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+    {% if outgoing %}
+    <section class="glass-form-container mb-4">
+        <h3>{{ 'Sent requests' if current_language == 'en' else 'Demandes envoyées' }}</h3>
+        {% for user in outgoing %}
+        <div class="social-user-row">
+            <div class="d-flex align-items-center gap-3">
+                {% if user.avatar %}
+                    <img class="social-avatar" src="/avatar/{{ user.avatar }}" alt="">
+                {% else %}
+                    <span class="social-avatar social-avatar-placeholder">{{ user.username[0]|upper }}</span>
+                {% endif %}
+                <span>{{ user.username }}</span>
+            </div>
+            <form action="/friends/cancel/{{ user.id }}" method="post">
+                <button class="glass-btn secondary">{{ 'Cancel' if current_language == 'en' else 'Annuler' }}</button>
+            </form>
+        </div>
+        {% endfor %}
+    </section>
+    {% endif %}
+
+</div>
+
+<script>
+document.getElementById("add-friends-button").addEventListener("click", function () {
+    const panel = document.getElementById("friend-search-panel");
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) document.getElementById("social-user-search").focus();
+});
+document.getElementById("social-user-search").addEventListener("input", function () {
+    const normalize = function (value) {
+        return value.normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, " ")
+            .trim();
+    };
+    const query = normalize(this.value);
+    let matches = 0;
+    document.querySelectorAll(".social-user").forEach(function (row) {
+        const visible = query.length > 0 && normalize(row.dataset.name).includes(query);
+        row.hidden = !visible;
+        if (visible) matches++;
+    });
+    document.getElementById("friend-search-empty").hidden = matches > 0 || query.length === 0;
+    if (query.length === 0) document.getElementById("friend-search-empty").textContent = {{ ('Type a name to show results.' if current_language == 'en' else 'Tapez un nom pour afficher les résultats.')|tojson }};
+    else if (matches === 0) document.getElementById("friend-search-empty").textContent = {{ ('No users found.' if current_language == 'en' else 'Aucun utilisateur trouvé.')|tojson }};
+});
+
+document.querySelectorAll(".social-conversation-choice").forEach(function (button) {
+    button.addEventListener("click", function () {
+        const friendId = this.dataset.conversation;
+        document.querySelectorAll(".social-conversation-choice").forEach(function (choice) {
+            choice.classList.toggle("active", choice === button);
+        });
+        document.querySelectorAll("[data-conversation-panel]").forEach(function (panel) {
+            panel.hidden = panel.dataset.conversationPanel !== friendId;
+        });
+        history.replaceState(null, "", "/social?chat=" + encodeURIComponent(friendId));
+        const activePanel = document.querySelector('[data-conversation-panel="' + friendId + '"]');
+        const input = activePanel.querySelector('input[name="content"]');
+        if (input) input.focus();
+    });
+});
+document.querySelectorAll(".social-message-list").forEach(function (list) {
+    list.scrollTop = list.scrollHeight;
+});
+</script>
+{% endblock %}
