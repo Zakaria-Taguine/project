@@ -1,6 +1,6 @@
 {
   "name": "otakuverse",
-  "main": "src/worker.py",
+  "main": "worker.py",
   "compatibility_date": "2026-12-17",
   "compatibility_flags": ["python_workers"]
 }
