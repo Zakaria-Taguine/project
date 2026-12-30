@@ -12,3 +12,6 @@ dependencies = [
 dev = [
     "workers-py",
 ]
+
+[tool.setuptools]
+py-modules = []
