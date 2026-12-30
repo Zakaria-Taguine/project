@@ -10,9 +10,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from datetime import datetime
 from urllib.parse import unquote, urlparse
-from cs50 import SQL
+# Supprime ces deux lignes :
+# from cs50 import SQL
+# from flask_session import Session
+
 from flask import Flask, flash, jsonify, redirect, render_template, request, session, send_from_directory
-from flask_session import Session
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
@@ -27,15 +29,32 @@ app.config["TEMPLATES_AUTO_RELOAD"] = True
 # Custom filter
 app.jinja_env.filters["usd"] = usd
 
-# Configure session to use filesystem
+# Remplace Flask-Session (filesystem) par les sessions cookie natives de Flask :
 app.config["SESSION_PERMANENT"] = False
-app.config["SESSION_TYPE"] = "filesystem"
-Session(app)
 
-# Configure CS50 Library to use SQLite database
+# Adaptateur SQLite compatible avec la syntaxe db.execute() de CS50
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "anime.db")
-db = SQL(f"sqlite:///{DB_PATH}")
 
+class SimpleDB:
+    def __init__(self, path):
+        self.path = path
+
+    def execute(self, query, *args):
+        conn = sqlite3.connect(self.path)
+        conn.row_factory = sqlite3.Row
+        cur = conn.cursor()
+        cur.execute(query, args)
+        stripped = query.strip().upper()
+        if stripped.startswith("SELECT") or stripped.startswith("WITH"):
+            rows = [dict(row) for row in cur.fetchall()]
+            conn.close()
+            return rows
+        conn.commit()
+        last_id = cur.lastrowid
+        conn.close()
+        return last_id
+
+db = SimpleDB(DB_PATH)
 # Keep the catalog's genre filters readable when imported records use a mix of
 # French/English labels, inconsistent capitalization, or site navigation text.
 GENRE_ALIASES = {
