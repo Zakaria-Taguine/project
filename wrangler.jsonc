@@ -2,5 +2,12 @@
   "name": "otakuverse",
   "main": "worker.py",
   "compatibility_date": "2026-12-17",
-  "compatibility_flags": ["python_workers"]
+  "compatibility_flags": ["python_workers"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "otakuverse-anime",
+      "database_id": "eddf8b33-e2b4-4a27-81a9-4f1676e703c4"
+    }
+  ]
 }
