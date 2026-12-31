@@ -33,8 +33,24 @@ app.jinja_env.filters["usd"] = usd
 app.config["SESSION_PERMANENT"] = False
 
 # Adaptateur SQLite compatible avec la syntaxe db.execute() de CS50
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "anime.db")
+DB_PATH = ":memory:"
 
+class SimpleDB:
+    def __init__(self, path):
+        self.path = path
+        self.conn = sqlite3.connect(self.path, check_same_thread=False)
+        self.conn.row_factory = sqlite3.Row
+
+    def execute(self, query, *args):
+        cur = self.conn.cursor()
+        cur.execute(query, args)
+        stripped = query.strip().upper()
+        if stripped.startswith("SELECT") or stripped.startswith("WITH"):
+            return [dict(row) for row in cur.fetchall()]
+        self.conn.commit()
+        return cur.lastrowid
+
+db = SimpleDB(DB_PATH)
 class SimpleDB:
     def __init__(self, path):
         self.path = path
