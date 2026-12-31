@@ -110,8 +110,11 @@ def submitted_genres():
     return normalize_genre_list(", ".join(values))
 
 
-with open(Path(__file__).with_name("anime_sama_genres.json"), encoding="utf-8") as genre_file:
-    ANIME_SAMA_GENRES = json.load(genre_file)
+try:
+    with open(Path(__file__).with_name("anime_sama_genres.json"), encoding="utf-8") as genre_file:
+        ANIME_SAMA_GENRES = json.load(genre_file)
+except FileNotFoundError:
+    ANIME_SAMA_GENRES = list(GENRE_ALIASES.values())
 
 
 def genre_key(value):
